@@ -30,6 +30,9 @@ interface EditorProps {
   onCursorChange?: (position: CursorPosition) => void;
   /** Hands the CodeMirror view to the parent for scroll-sync. */
   onViewReady?: (view: EditorView) => void;
+  /** Whether the document outline sidebar is shown. */
+  outlineVisible?: boolean;
+  onToggleOutline?: () => void;
 }
 
 const readOnlyCompartment = new Compartment();
@@ -72,6 +75,8 @@ export function Editor({
   onChange,
   onCursorChange,
   onViewReady,
+  outlineVisible = false,
+  onToggleOutline,
 }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -204,7 +209,12 @@ export function Editor({
 
   return (
     <div className={styles.host} style={style}>
-      <EditorToolbar state={toolbarState} view={toolbarView} />
+      <EditorToolbar
+        outlineVisible={outlineVisible}
+        onToggleOutline={onToggleOutline}
+        state={toolbarState}
+        view={toolbarView}
+      />
       <div className={styles.surface} ref={containerRef} />
     </div>
   );

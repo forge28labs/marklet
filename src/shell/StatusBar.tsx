@@ -1,3 +1,6 @@
+import { SidebarLeftIcon, SidebarLeft01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+
 import { useDocumentsStore } from "../features/documents/store";
 import type { CursorPosition } from "../features/documents/model";
 import { usePreferencesStore } from "../features/preferences/store";
@@ -6,6 +9,8 @@ import styles from "./StatusBar.module.css";
 
 interface StatusBarProps {
   version: string;
+  showOutline: boolean;
+  onToggleOutline: () => void;
   onShowUpdate: () => void;
 }
 
@@ -17,7 +22,7 @@ const MODE_LABELS = {
 
 const DEFAULT_CURSOR: CursorPosition = { line: 1, column: 1 };
 
-export function StatusBar({ version, onShowUpdate }: StatusBarProps) {
+export function StatusBar({ version, showOutline, onToggleOutline, onShowUpdate }: StatusBarProps) {
   const zoom = usePreferencesStore((state) => state.preferences.appearance.zoom);
   const updateAvailable = useUpdatesStore((state) =>
     state.status === "ready" && state.check?.available ? state.check : null,
@@ -41,6 +46,21 @@ export function StatusBar({ version, onShowUpdate }: StatusBarProps) {
   return (
     <footer className={styles.statusbar}>
       <div className={styles.left}>
+        <button
+          aria-label={showOutline ? "Hide document outline" : "Show document outline"}
+          aria-pressed={showOutline}
+          className={styles.outlineToggle}
+          onClick={onToggleOutline}
+          title={`${showOutline ? "Hide" : "Show"} outline (Ctrl+Shift+O)`}
+          type="button"
+        >
+          <HugeiconsIcon
+            icon={showOutline ? SidebarLeft01Icon : SidebarLeftIcon}
+            size={17}
+            strokeWidth={1.6}
+          />
+        </button>
+        <span aria-hidden="true" className={styles.divider} />
         {openError ? (
           <button
             aria-label="Dismiss"

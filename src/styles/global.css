@@ -37,6 +37,9 @@ textarea {
 button {
   border: 0;
   cursor: default;
+  /* Kill the browser's 1px 6px default: it squeezes icon buttons down to a
+     few pixels. Text buttons declare their own padding. */
+  padding: 0;
 }
 
 button:disabled {

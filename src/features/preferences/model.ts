@@ -72,6 +72,7 @@ export interface TypographyPreferences {
 
 export interface LayoutPreferences {
   showStatusBar: boolean;
+  showOutline: boolean;
   splitRatio: number;
 }
 
@@ -139,6 +140,7 @@ export function createDefaultPreferences(): Preferences {
     },
     layout: {
       showStatusBar: true,
+      showOutline: false,
       splitRatio: 0.5,
     },
     documents: {
@@ -372,6 +374,8 @@ export function normalizePreferences(value: unknown): Preferences {
         typeof layout.showStatusBar === "boolean"
           ? layout.showStatusBar
           : defaults.layout.showStatusBar,
+      showOutline:
+        typeof layout.showOutline === "boolean" ? layout.showOutline : defaults.layout.showOutline,
       splitRatio:
         typeof layout.splitRatio === "number"
           ? clampNumber(

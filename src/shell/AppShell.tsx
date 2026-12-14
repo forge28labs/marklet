@@ -163,6 +163,13 @@ export function AppShell() {
 
   const autoReload = usePreferencesStore((state) => state.preferences.documents.autoReload);
   const setAutoReload = usePreferencesStore((state) => state.setAutoReload);
+  const showOutline = usePreferencesStore((state) => state.preferences.layout.showOutline);
+  const setShowOutline = usePreferencesStore((state) => state.setShowOutline);
+
+  const toggleOutline = useCallback(
+    () => setShowOutline(!showOutline),
+    [setShowOutline, showOutline],
+  );
 
   useFileDrop((paths) => void openPaths(paths));
 
@@ -178,6 +185,7 @@ export function AppShell() {
     setEditMode: () => setMode("edit"),
     setPreviewMode: () => setMode("preview"),
     setSplitMode: () => setMode("split"),
+    toggleOutline,
     reloadDocument: reloadActive,
     closeActiveDocument,
     closeAllDocuments,
@@ -242,6 +250,8 @@ export function AppShell() {
         onResetZoom={resetZoom}
         onSetMode={setMode}
         onSetTheme={setTheme}
+        onToggleOutline={toggleOutline}
+        showOutline={showOutline}
         onToggleStatusBar={() => setShowStatusBar(!showStatusBar)}
         onZoomIn={zoomIn}
         onZoomOut={zoomOut}
@@ -255,7 +265,14 @@ export function AppShell() {
         onOpenFile={openFiles}
         onOpenPreferences={openPreferences}
       />
-      {showStatusBar ? <StatusBar onShowUpdate={openUpdateCheck} version={version} /> : null}
+      {showStatusBar ? (
+        <StatusBar
+          onShowUpdate={openUpdateCheck}
+          onToggleOutline={toggleOutline}
+          showOutline={showOutline}
+          version={version}
+        />
+      ) : null}
       <ResizeHandles />
 
       <ConfirmCloseDialog />

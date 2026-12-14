@@ -18,6 +18,19 @@
   min-height: 0;
 }
 
+.bodyRow {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bodyRow > :nth-child(2),
+.bodyRow > :only-child {
+  flex: 1;
+  min-width: 0;
+}
+
 .banner {
   display: flex;
   align-items: center;

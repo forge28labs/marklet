@@ -12,6 +12,7 @@ export interface GlobalShortcutHandlers {
   setEditMode: () => void;
   setPreviewMode: () => void;
   setSplitMode: () => void;
+  toggleOutline: () => void;
   reloadDocument: () => void;
   closeActiveDocument: () => void;
   closeAllDocuments: () => void;
@@ -72,8 +73,13 @@ export function useGlobalShortcuts(handlers: GlobalShortcutHandlers): void {
           current.newDocument();
           break;
         case "o":
-          event.preventDefault();
-          current.openFile();
+          if (event.shiftKey) {
+            event.preventDefault();
+            current.toggleOutline();
+          } else {
+            event.preventDefault();
+            current.openFile();
+          }
           break;
         case "w":
           event.preventDefault();

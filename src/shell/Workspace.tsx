@@ -5,13 +5,15 @@ import {
   Moon02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useRef } from "react";
-import type { EditorView } from "@codemirror/view";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { EditorView } from "@codemirror/view";
 
 import { AppMark } from "../components/AppMark";
 import { documentNameFromPath, type MarkdownDocument } from "../features/documents/model";
 import { useDocumentsStore } from "../features/documents/store";
 import { Editor } from "../features/editor/Editor";
+import { buildOutline, findActivePath, type OutlineNode } from "../features/outline/outline";
+import { OutlinePanel } from "../features/outline/OutlinePanel";
 import { Preview } from "../features/preview/Preview";
 import { usePreferencesStore } from "../features/preferences/store";
 import { useDebouncedValue } from "../lib/useDebouncedValue";
@@ -85,6 +87,7 @@ function DocumentView({ document }: { document: MarkdownDocument }) {
   const setCursor = useDocumentsStore((state) => state.setCursor);
 
   const typography = usePreferencesStore((state) => state.preferences.typography);
+  const showOutline = usePreferencesStore((state) => state.preferences.layout.showOutline);
   const splitRatio = usePreferencesStore((state) => state.preferences.layout.splitRatio);
   const setSplitRatio = usePreferencesStore((state) => state.setSplitRatio);
 
@@ -94,6 +97,42 @@ function DocumentView({ document }: { document: MarkdownDocument }) {
 
   const editorViewRef = useRef<EditorView | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
+
+  // The outline follows the document as it changes and highlights the section
+  // the caret sits in.
+  const outline = useMemo(() => buildOutline(document.content), [document.content]);
+  const cursorLine = useDocumentsStore((state) => state.cursors[document.id]?.line ?? 1);
+  const activePath = useMemo(
+    () => findActivePath(outline, cursorLine).map((node) => node.id),
+    [outline, cursorLine],
+  );
+
+  const goToHeading = useCallback((node: OutlineNode) => {
+    const view = editorViewRef.current;
+
+    if (view) {
+      const line = view.state.doc.line(node.line);
+      view.dispatch({
+        selection: { anchor: line.from },
+        effects: EditorView.scrollIntoView(line.from, { y: "center" }),
+      });
+      view.focus();
+    }
+
+    const container = previewRef.current;
+
+    if (container) {
+      const block = container.querySelector<HTMLElement>(`[data-line="${node.line}"]`);
+
+      if (block) {
+        const containerRect = container.getBoundingClientRect();
+        container.scrollTop = Math.max(
+          0,
+          block.getBoundingClientRect().top - containerRect.top + container.scrollTop - 12,
+        );
+      }
+    }
+  }, []);
 
   // Scroll-sync only matters when both panes are visible.
   useScrollSync(editorViewRef, previewRef, document.mode === "split");
@@ -182,44 +221,54 @@ function DocumentView({ document }: { document: MarkdownDocument }) {
         </div>
       ) : null}
 
-      <SplitView
-        editor={
-          <Editor
-            fontFamily={typography.editorFontFamily}
-            fontSize={typography.editorFontSize}
-            lineHeight={typography.editorLineHeight}
-            tabSize={typography.editorTabSize}
-            wordWrap={typography.editorWordWrap}
-            lineNumbers={typography.editorLineNumbers}
-            activeLine={typography.editorActiveLine}
-            onChange={(content) => setContent(document.id, content)}
-            onCursorChange={(position) => setCursor(document.id, position)}
-            onViewReady={(view) => {
-              editorViewRef.current = view;
-            }}
-            value={document.content}
-          />
-        }
-        mode={document.mode}
-        onRatioChange={setSplitRatio}
-        preview={
-          <Preview
-            contentWidth={typography.previewContentWidth}
-            fontFamily={typography.previewFontFamily}
-            fontSize={typography.previewFontSize}
-            headingScale={typography.previewHeadingScale}
-            lineHeight={typography.previewLineHeight}
-            linkColor={typography.previewLinkColor}
-            backgroundColor={typography.previewBackgroundColor}
-            foregroundColor={typography.previewForegroundColor}
-            codeBlockStyle={typography.previewCodeBlockStyle}
-            markdown={previewMarkdown}
-            scrollRef={previewRef}
-            theme={typography.previewTheme}
-          />
-        }
-        ratio={splitRatio}
-      />
+      <div className={styles.bodyRow}>
+        <OutlinePanel
+          activePath={activePath}
+          collapsed={!showOutline}
+          nodes={outline}
+          onSelect={goToHeading}
+        />
+        <SplitView
+          editor={
+            <Editor
+              fontFamily={typography.editorFontFamily}
+              fontSize={typography.editorFontSize}
+              lineHeight={typography.editorLineHeight}
+              tabSize={typography.editorTabSize}
+              wordWrap={typography.editorWordWrap}
+              lineNumbers={typography.editorLineNumbers}
+              activeLine={typography.editorActiveLine}
+              outlineVisible={showOutline}
+              onToggleOutline={() => usePreferencesStore.getState().setShowOutline(!showOutline)}
+              onChange={(content) => setContent(document.id, content)}
+              onCursorChange={(position) => setCursor(document.id, position)}
+              onViewReady={(view) => {
+                editorViewRef.current = view;
+              }}
+              value={document.content}
+            />
+          }
+          mode={document.mode}
+          onRatioChange={setSplitRatio}
+          preview={
+            <Preview
+              contentWidth={typography.previewContentWidth}
+              fontFamily={typography.previewFontFamily}
+              fontSize={typography.previewFontSize}
+              headingScale={typography.previewHeadingScale}
+              lineHeight={typography.previewLineHeight}
+              linkColor={typography.previewLinkColor}
+              backgroundColor={typography.previewBackgroundColor}
+              foregroundColor={typography.previewForegroundColor}
+              codeBlockStyle={typography.previewCodeBlockStyle}
+              markdown={previewMarkdown}
+              scrollRef={previewRef}
+              theme={typography.previewTheme}
+            />
+          }
+          ratio={splitRatio}
+        />
+      </div>
     </div>
   );
 }

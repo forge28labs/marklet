@@ -29,6 +29,8 @@ interface MenuBarProps {
   onToggleAutoReload: () => void;
   onSetTheme: (theme: string) => void;
   onToggleStatusBar: () => void;
+  onToggleOutline: () => void;
+  showOutline: boolean;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetZoom: () => void;
@@ -87,6 +89,8 @@ export function MenuBar({
   onToggleAutoReload,
   onSetTheme,
   onToggleStatusBar,
+  onToggleOutline,
+  showOutline,
   onZoomIn,
   onZoomOut,
   onResetZoom,
@@ -238,6 +242,13 @@ export function MenuBar({
           },
           { type: "separator", id: "view-separator-1" },
           {
+            id: "view-outline",
+            label: "Document Outline",
+            shortcut: "Ctrl+Shift+O",
+            checked: showOutline,
+            onSelect: onToggleOutline,
+          },
+          {
             id: "view-reload",
             label: "Reload Document",
             shortcut: "F5",
@@ -344,10 +355,12 @@ export function MenuBar({
     onResetZoom,
     onSetMode,
     onSetTheme,
+    onToggleOutline,
     onToggleStatusBar,
     onZoomIn,
     onZoomOut,
     recents,
+    showOutline,
     showStatusBar,
     theme,
     zoom,

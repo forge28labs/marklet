@@ -1,6 +1,7 @@
 import {
   BoldIcon,
   ItalicIcon,
+  LayoutPanelLeftIcon,
   Link01Icon,
   SourceCodeIcon,
   StrikethroughIcon,
@@ -24,6 +25,9 @@ import styles from "./EditorToolbar.module.css";
 interface EditorToolbarProps {
   view: EditorView | null;
   state: ToolbarState;
+  /** Whether the document outline sidebar is shown. */
+  outlineVisible?: boolean;
+  onToggleOutline?: () => void;
 }
 
 interface ToolButton {
@@ -99,7 +103,12 @@ function ariaShortcut(shortcut: string): string {
   return shortcut.replace("Ctrl", "Control").replace("\\", "Backslash");
 }
 
-export function EditorToolbar({ view, state }: EditorToolbarProps) {
+export function EditorToolbar({
+  view,
+  state,
+  outlineVisible,
+  onToggleOutline,
+}: EditorToolbarProps) {
   const tools = TOOLS(state);
   const buttonsRef = useRef<HTMLDivElement>(null);
 
@@ -138,6 +147,22 @@ export function EditorToolbar({ view, state }: EditorToolbarProps) {
           </button>
         </span>
       ))}
+      {onToggleOutline ? (
+        <>
+          <span aria-hidden="true" className={styles.separator} />
+          <button
+            aria-keyshortcuts={ariaShortcut("Ctrl+Shift+O")}
+            aria-label="Toggle document outline"
+            aria-pressed={outlineVisible}
+            className={`${styles.button} ${outlineVisible ? styles.active : ""}`}
+            onClick={onToggleOutline}
+            title="Toggle outline (Ctrl+Shift+O)"
+            type="button"
+          >
+            <HugeiconsIcon icon={LayoutPanelLeftIcon} size={15} strokeWidth={1.8} />
+          </button>
+        </>
+      ) : null}
     </div>
   );
 }

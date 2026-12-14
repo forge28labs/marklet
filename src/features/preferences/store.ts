@@ -20,6 +20,7 @@ interface PreferencesState {
   setUiTheme: (uiTheme: string) => void;
   toggleTheme: () => void;
   setShowStatusBar: (show: boolean) => void;
+  setShowOutline: (show: boolean) => void;
   setZoom: (zoom: number) => void;
   zoomIn: () => void;
   zoomOut: () => void;
@@ -97,6 +98,14 @@ export const usePreferencesStore = create<PreferencesState>()((set, get) => ({
       preferences: {
         ...state.preferences,
         layout: { ...state.preferences.layout, showStatusBar },
+      },
+    })),
+
+  setShowOutline: (showOutline) =>
+    set((state) => ({
+      preferences: {
+        ...state.preferences,
+        layout: { ...state.preferences.layout, showOutline },
       },
     })),
 
