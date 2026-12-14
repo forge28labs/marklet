@@ -1,0 +1,19 @@
+.host {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  overflow: hidden;
+}
+
+.surface {
+  overflow: hidden;
+}
+
+.surface :global(.cm-editor) {
+  height: 100%;
+}
+
+.host :global(.cm-content) {
+  font-family: var(--cm-font-family);
+  tab-size: var(--cm-tab-size, 4);
+}

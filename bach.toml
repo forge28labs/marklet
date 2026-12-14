@@ -1,0 +1,86 @@
+#:schema https://raw.githubusercontent.com/usebach/bach-installer/main/schema/bach.schema.json
+
+# Installer configuration for Marklet.
+# Docs: https://usebach.app/docs
+
+[app]
+name = "Marklet"
+# Keep the id stable across releases: it names the install folder and the
+# registry entry that identifies an installed copy.
+id = "Marklet"
+version = "1.0.0"
+publisher = "Forge28"
+executable = "marklet.exe"
+description = "A focused Markdown editor for Windows."
+icon = "src-tauri/icons/icon.ico"
+
+[files]
+# The release build produced by `just build`.
+source = "src-tauri/target/release"
+exclude = [
+    "*.pdb",
+    "*.d",
+    "*.rlib",
+    "*.log",
+    "Thumbs.db",
+    ".DS_Store",
+    ".cargo-lock",
+    ".cargo-build-lock",
+    ".cargo-artifact-lock",
+    "build/**",
+    "deps/**",
+    "examples/**",
+    "incremental/**",
+    ".fingerprint/**",
+    "bundle/**",
+]
+
+[installer]
+# The installer is written to `dist/installer`, next to the Vite output in
+# `dist/vite`. Vite only empties its own output directory, so a frontend build
+# never deletes a built installer, and the installer never packages itself.
+output = "dist/installer/{name}-Setup-{version}.exe"
+desktop_shortcut = true
+start_menu_shortcut = "always"
+
+[updates]
+# Automatic updates. `bach build` writes latest.json next to the setup file;
+# upload both by hand to the address below.
+download_url = "https://github.com/forge28labs/marklet/releases/download/v{version}/{file}"
+feed = "https://releases.forge28.com/marklet/latest.json"
+
+# The public half of `.keys/feed-key.private`. Installed apps accept only feed
+# entries signed with that key; keep the private key out of Git and back it up.
+public_key = "6af29e305b1a672b4cc0bd531baec2f82b709275d71554745bfd93fe799e5004"
+
+[[file_types]]
+extension = ".md"
+description = "Markdown File"
+
+[[file_types]]
+extension = ".markdown"
+description = "Markdown File"
+
+[[file_types]]
+extension = ".mdown"
+description = "Markdown File"
+
+[[file_types]]
+extension = ".mkd"
+description = "Markdown File"
+
+[[file_types]]
+extension = ".mdx"
+description = "Markdown File"
+
+[[requirements]]
+# Marklet renders its interface with the WebView2 runtime.
+kind = "webview2"
+
+[uninstall]
+# Offered as an unticked "Also delete my data" checkbox in the removal
+# window. Marklet's editable data (preferences, themes, session, window state)
+# lives in the config folder; the WebView2 profile (cache and web storage)
+# lives in the local one.
+data = ['%APPDATA%\com.forge28.marklet', '%LOCALAPPDATA%\com.forge28.marklet']
+data_description = "Your preferences, themes, session and Marklet's web cache."

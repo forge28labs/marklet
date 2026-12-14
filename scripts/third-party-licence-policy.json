@@ -1,0 +1,230 @@
+{
+  "$comment": "Every licence expression a dependency may declare, and what it means for Marklet. The notices generator stops when it meets an expression that is not listed here, and names the components that brought it in, so a new or unusual licence is reviewed before it ships. To accept one, add it with a risk and a reason. \"standing\": true keeps an entry even when nothing declares it any more (policy for future dependencies); entries without it are flagged once nothing uses them.",
+  "expressions": [
+    {
+      "expression": "MIT",
+      "risk": "notice",
+      "reason": "Keep the copyright notice and licence text with the software."
+    },
+    {
+      "expression": "MIT OR Apache-2.0",
+      "risk": "notice",
+      "reason": "Either licence may be used; both are recorded in the notices."
+    },
+    {
+      "expression": "MIT/Apache-2.0",
+      "risk": "notice",
+      "reason": "Older spelling of MIT OR Apache-2.0."
+    },
+    {
+      "expression": "MIT / Apache-2.0",
+      "risk": "notice",
+      "reason": "Older slash spelling of MIT OR Apache-2.0."
+    },
+    {
+      "expression": "Apache-2.0",
+      "risk": "notice",
+      "reason": "Keep the notice, the licence text and any NOTICE file; state any files changed."
+    },
+    {
+      "expression": "Apache-2.0 OR MIT",
+      "risk": "notice",
+      "reason": "Either licence may be used; both are recorded in the notices."
+    },
+    {
+      "expression": "Apache-2.0 / MIT",
+      "risk": "notice",
+      "reason": "Older slash spelling of Apache-2.0 OR MIT."
+    },
+    {
+      "expression": "Apache-2.0/MIT",
+      "risk": "notice",
+      "reason": "Older slash spelling of Apache-2.0 OR MIT."
+    },
+    {
+      "expression": "Apache-2.0 WITH LLVM-exception",
+      "risk": "notice",
+      "reason": "Apache-2.0 with an added permission; permissive for this use.",
+      "standing": true
+    },
+    {
+      "expression": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "risk": "notice",
+      "reason": "Apache-2.0 with an added permission, or either of two permissive alternatives."
+    },
+    {
+      "expression": "MIT-0",
+      "risk": "notice",
+      "reason": "MIT without the attribution requirement.",
+      "standing": true
+    },
+    {
+      "expression": "Unlicense OR MIT",
+      "risk": "notice",
+      "reason": "Unlicense places the work in the public domain; MIT is recorded as well."
+    },
+    {
+      "expression": "Unlicense/MIT",
+      "risk": "notice",
+      "reason": "Older spelling of Unlicense OR MIT."
+    },
+    {
+      "expression": "BSD-2-Clause",
+      "risk": "notice",
+      "reason": "Keep the copyright notice and both licence conditions."
+    },
+    {
+      "expression": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "risk": "notice",
+      "reason": "Three permissive choices; any one may be used."
+    },
+    {
+      "expression": "BSD-3-Clause",
+      "risk": "notice",
+      "reason": "Keep the copyright notice, both conditions, and do not use contributors' names to endorse Marklet."
+    },
+    {
+      "expression": "BSD-3-Clause/MIT",
+      "risk": "notice",
+      "reason": "Older slash spelling of BSD-3-Clause OR MIT."
+    },
+    {
+      "expression": "BSD-3-Clause OR Apache-2.0",
+      "risk": "notice",
+      "reason": "Two permissive choices; either may be used."
+    },
+    {
+      "expression": "BSD-3-Clause AND MIT",
+      "risk": "notice",
+      "reason": "Both apply; keep both notices and licence texts."
+    },
+    {
+      "expression": "BSD-3-Clause AND BSD-2-Clause",
+      "risk": "notice",
+      "reason": "Both apply; keep both notices and licence texts."
+    },
+    {
+      "expression": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
+      "risk": "notice",
+      "reason": "Apache-2.0 or MIT for the crate, plus the BSD-3-Clause notice for the code it carries."
+    },
+    {
+      "expression": "ISC",
+      "risk": "notice",
+      "reason": "Keep the copyright notice and permission notice."
+    },
+    {
+      "expression": "0BSD",
+      "risk": "notice",
+      "reason": "BSD with no attribution requirement; the notice is reproduced anyway.",
+      "standing": true
+    },
+    {
+      "expression": "0BSD OR MIT OR Apache-2.0",
+      "risk": "notice",
+      "reason": "Three permissive choices; any one may be used."
+    },
+    {
+      "expression": "Zlib",
+      "risk": "notice",
+      "reason": "Reproduce the notice and do not misrepresent the origin of the software."
+    },
+    {
+      "expression": "Zlib OR Apache-2.0 OR MIT",
+      "risk": "notice",
+      "reason": "Three permissive choices; any one may be used."
+    },
+    {
+      "expression": "MIT OR Zlib OR Apache-2.0",
+      "risk": "notice",
+      "reason": "Three permissive choices; any one may be used."
+    },
+    {
+      "expression": "MIT OR Apache-2.0 OR Zlib",
+      "risk": "notice",
+      "reason": "Three permissive choices; any one may be used."
+    },
+    {
+      "expression": "BSL-1.0",
+      "risk": "notice",
+      "reason": "Boost licence: reproduce the copyright notice and licence text.",
+      "standing": true
+    },
+    {
+      "expression": "Apache-2.0 OR BSL-1.0",
+      "risk": "notice",
+      "reason": "Two permissive choices; either may be used."
+    },
+    {
+      "expression": "Apache-2.0 OR ISC OR MIT",
+      "risk": "notice",
+      "reason": "Three permissive choices; any one may be used."
+    },
+    {
+      "expression": "Apache-2.0 AND MIT",
+      "risk": "notice",
+      "reason": "Both apply; keep both notices and licence texts."
+    },
+    {
+      "expression": "Apache-2.0 AND ISC",
+      "risk": "notice",
+      "reason": "Both apply; keep both notices and licence texts."
+    },
+    {
+      "expression": "CC0-1.0",
+      "risk": "notice",
+      "reason": "Public-domain dedication; no conditions for this use."
+    },
+    {
+      "expression": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "risk": "notice",
+      "reason": "Three permissive choices; CC0-1.0 and MIT-0 need no attribution."
+    },
+    {
+      "expression": "CC0-1.0 OR Apache-2.0",
+      "risk": "notice",
+      "reason": "Two permissive choices; either may be used."
+    },
+    {
+      "expression": "Unicode-3.0",
+      "risk": "notice",
+      "reason": "Reproduce the licence; it also covers the Unicode data files."
+    },
+    {
+      "expression": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "risk": "notice",
+      "reason": "MIT or Apache-2.0 for the crate, plus the Unicode licence for the tables it generates."
+    },
+    {
+      "expression": "OFL-1.1",
+      "risk": "notice",
+      "reason": "Fonts: keep the copyright notice and licence, do not sell the fonts on their own, and rename Modified Versions away from the reserved names."
+    },
+    {
+      "expression": "MPL-2.0",
+      "risk": "file-copyleft",
+      "reason": "File-level copyleft. Only those files are covered, not Marklet's own code, so keep the notices intact and their source available.",
+      "sourceDisclosure": true
+    },
+    {
+      "expression": "GPL-3.0-or-later",
+      "risk": "strong-copyleft",
+      "reason": "Marklet's own licence, not a third-party dependency. A third-party component under the GPL would change what Marklet itself must be licensed under, so it needs a decision.",
+      "project": true
+    },
+    {
+      "expression": "AGPL-3.0-or-later",
+      "risk": "network-copyleft",
+      "reason": "Offers the source over a network to everyone who uses the software.",
+      "rejected": true,
+      "standing": true
+    },
+    {
+      "expression": "LGPL-3.0-or-later",
+      "risk": "weak-copyleft",
+      "reason": "Allows linking only if recipients can relink against a modified version of it.",
+      "rejected": true,
+      "standing": true
+    }
+  ]
+}

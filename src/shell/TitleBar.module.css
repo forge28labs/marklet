@@ -1,0 +1,84 @@
+.titlebar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: stretch;
+  height: var(--titlebar-height);
+  background: var(--chrome-bg);
+  user-select: none;
+}
+
+.dragRegion {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  padding-left: 10px;
+  cursor: default;
+
+  /* Native Windows dragging. WebView2 turns this region into a caption,
+     which keeps window dragging and double-click maximising native.
+     See https://v2.tauri.app/learn/window-customization/. */
+  app-region: drag;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mark {
+  flex: none;
+  color: var(--accent);
+}
+
+.wordmark {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.windowControls {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+}
+
+.windowButton {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: var(--titlebar-height);
+  padding: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.windowButton:hover:not(:disabled) {
+  background: var(--menu-hover);
+  color: var(--text);
+}
+
+.windowButton:active:not(:disabled) {
+  background: var(--menu-active);
+}
+
+.windowButton:disabled {
+  opacity: 0.5;
+}
+
+.closeButton:hover:not(:disabled),
+.closeButton:active:not(:disabled) {
+  background: var(--danger-hover);
+  color: #ffffff;
+}

@@ -1,0 +1,326 @@
+:root {
+  --font-ui: "IBM Plex Sans Variable", "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono:
+    "IBM Plex Mono", "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+
+  --titlebar-height: 32px;
+  --menubar-height: 30px;
+  --statusbar-height: 24px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --duration-fast: 90ms;
+  --duration-normal: 140ms;
+}
+
+/*
+ * UI themes.
+ *
+ * Every theme defines the same variable contract on `:root[data-ui-theme]`.
+ * Imported user themes are plain CSS files injected at runtime; they override
+ * these tokens by defining them on `[data-ui-theme="custom"]` (or anything
+ * more specific) and may add further rules on top.
+ */
+
+/* Slate — the default light theme: cool grey with restrained blue accents. */
+:root,
+:root[data-ui-theme="light"] {
+  color-scheme: light;
+
+  --app-bg: #eceef1;
+  --chrome-bg: #e2e5ea;
+  --surface: #f5f6f8;
+  --surface-raised: #ffffff;
+  --surface-sunken: #e8ebef;
+
+  --text: #24282f;
+  --text-secondary: #4e5661;
+  --text-muted: #868e9a;
+
+  --border-subtle: #d9dde3;
+  --border: #ccd1d8;
+  --border-strong: #b4bac4;
+
+  --accent: #46688c;
+  --accent-strong: #385572;
+  --accent-contrast: #f7f9fb;
+  --accent-soft: rgba(70, 104, 140, 0.11);
+  --mark-ink: #f7f9fb;
+
+  --menu-hover: rgba(36, 40, 47, 0.06);
+  --menu-active: rgba(36, 40, 47, 0.1);
+
+  --danger: #b3352b;
+  --danger-hover: #c42b1c;
+
+  --backdrop: rgba(29, 33, 40, 0.34);
+  --shadow-dialog: 0 18px 48px rgba(29, 33, 40, 0.22), 0 2px 8px rgba(29, 33, 40, 0.1);
+  --shadow-menu: 0 8px 24px rgba(29, 33, 40, 0.16), 0 1px 3px rgba(29, 33, 40, 0.08);
+  --shadow-control: 0 1px 1px rgba(29, 33, 40, 0.07);
+
+  --scrollbar-thumb: rgba(36, 40, 47, 0.22);
+  --selection: rgba(70, 104, 140, 0.18);
+  --focus-ring: rgba(70, 104, 140, 0.5);
+
+  --cm-text: #24282f;
+  --cm-caret: #46688c;
+  --cm-selection: rgba(70, 104, 140, 0.16);
+  --cm-active-line: rgba(36, 40, 47, 0.04);
+  --cm-gutter-text: #9aa1ac;
+  --cm-match: rgba(196, 152, 74, 0.28);
+  --cm-match-selected: rgba(196, 152, 74, 0.48);
+  --cm-heading: #1c2026;
+  --cm-strong: #1c2026;
+  --cm-emphasis: #4e5661;
+  --cm-link: #46688c;
+  --cm-url: #868e9a;
+  --cm-code: #96502a;
+  --cm-quote: #6c7480;
+  --cm-list-marker: #868e9a;
+  --cm-muted: #868e9a;
+  --cm-panel-bg: #e8ebef;
+  --cm-input-bg: #ffffff;
+  --cm-input-text: #24282f;
+}
+
+/* Slate Dark — deep blue-grey instead of flat black. */
+:root[data-ui-theme="dark"] {
+  color-scheme: dark;
+
+  --app-bg: #1a1e24;
+  --chrome-bg: #20252c;
+  --surface: #1e232a;
+  --surface-raised: #272d35;
+  --surface-sunken: #181c22;
+
+  --text: #e2e6ec;
+  --text-secondary: #a8b0bc;
+  --text-muted: #79828e;
+
+  --border-subtle: #2c333c;
+  --border: #373f49;
+  --border-strong: #4a5360;
+
+  --accent: #82abc9;
+  --accent-strong: #a3c4dd;
+  --accent-contrast: #161b21;
+  --accent-soft: rgba(130, 171, 201, 0.14);
+  --mark-ink: #182028;
+
+  --menu-hover: rgba(226, 230, 236, 0.07);
+  --menu-active: rgba(226, 230, 236, 0.11);
+
+  --danger: #e57a70;
+  --danger-hover: #c42b1c;
+
+  --backdrop: rgba(6, 9, 13, 0.58);
+  --shadow-dialog: 0 20px 56px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.36);
+  --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.46);
+  --shadow-control: 0 1px 1px rgba(0, 0, 0, 0.26);
+
+  --scrollbar-thumb: rgba(226, 230, 236, 0.18);
+  --selection: rgba(130, 171, 201, 0.25);
+  --focus-ring: rgba(130, 171, 201, 0.55);
+
+  --cm-text: #e2e6ec;
+  --cm-caret: #82abc9;
+  --cm-selection: rgba(130, 171, 201, 0.22);
+  --cm-active-line: rgba(226, 230, 236, 0.04);
+  --cm-gutter-text: #5b636e;
+  --cm-match: rgba(196, 152, 74, 0.24);
+  --cm-match-selected: rgba(196, 152, 74, 0.42);
+  --cm-heading: #eef1f5;
+  --cm-strong: #eef1f5;
+  --cm-emphasis: #a8b0bc;
+  --cm-link: #82abc9;
+  --cm-url: #79828e;
+  --cm-code: #cf8a5c;
+  --cm-quote: #939ca8;
+  --cm-list-marker: #79828e;
+  --cm-muted: #79828e;
+  --cm-panel-bg: #272d35;
+  --cm-input-bg: #1e232a;
+  --cm-input-text: #e2e6ec;
+}
+
+/* Graphite — a neutral dark theme without the blue cast. */
+:root[data-ui-theme="graphite"] {
+  color-scheme: dark;
+
+  --app-bg: #1d1d1f;
+  --chrome-bg: #242427;
+  --surface: #212123;
+  --surface-raised: #2a2a2d;
+  --surface-sunken: #1a1a1c;
+
+  --text: #e6e4e1;
+  --text-secondary: #adaba8;
+  --text-muted: #7d7b78;
+
+  --border-subtle: #2e2e31;
+  --border: #3a3a3e;
+  --border-strong: #4e4d52;
+
+  --accent: #b0b4bd;
+  --accent-strong: #cdd0d6;
+  --accent-contrast: #1a1a1c;
+  --accent-soft: rgba(176, 180, 189, 0.13);
+  --mark-ink: #202023;
+
+  --menu-hover: rgba(230, 228, 225, 0.07);
+  --menu-active: rgba(230, 228, 225, 0.11);
+
+  --danger: #e57a70;
+  --danger-hover: #c42b1c;
+
+  --backdrop: rgba(0, 0, 0, 0.55);
+  --shadow-dialog: 0 20px 56px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-control: 0 1px 1px rgba(0, 0, 0, 0.25);
+
+  --scrollbar-thumb: rgba(230, 228, 225, 0.17);
+  --selection: rgba(176, 180, 189, 0.24);
+  --focus-ring: rgba(176, 180, 189, 0.55);
+
+  --cm-text: #e6e4e1;
+  --cm-caret: #b0b4bd;
+  --cm-selection: rgba(176, 180, 189, 0.2);
+  --cm-active-line: rgba(230, 228, 225, 0.04);
+  --cm-gutter-text: #5c5b5e;
+  --cm-match: rgba(196, 152, 74, 0.24);
+  --cm-match-selected: rgba(196, 152, 74, 0.42);
+  --cm-heading: #f0eeeb;
+  --cm-strong: #f0eeeb;
+  --cm-emphasis: #adaba8;
+  --cm-link: #b0b4bd;
+  --cm-url: #7d7b78;
+  --cm-code: #cf8a5c;
+  --cm-quote: #96948f;
+  --cm-list-marker: #7d7b78;
+  --cm-muted: #7d7b78;
+  --cm-panel-bg: #2a2a2d;
+  --cm-input-bg: #212123;
+  --cm-input-text: #e6e4e1;
+}
+
+/* Sepia — warm paper tones for long reading sessions. */
+:root[data-ui-theme="sepia"] {
+  color-scheme: light;
+
+  --app-bg: #efe8dc;
+  --chrome-bg: #e6ddcd;
+  --surface: #f6f0e5;
+  --surface-raised: #fdfaf3;
+  --surface-sunken: #eae1d0;
+
+  --text: #3b332a;
+  --text-secondary: #6b5f4f;
+  --text-muted: #988b76;
+
+  --border-subtle: #ddd2bd;
+  --border: #d0c4ab;
+  --border-strong: #b9ab8e;
+
+  --accent: #8a6231;
+  --accent-strong: #745026;
+  --accent-contrast: #faf6ee;
+  --accent-soft: rgba(138, 98, 49, 0.12);
+  --mark-ink: #faf6ee;
+
+  --menu-hover: rgba(59, 51, 42, 0.06);
+  --menu-active: rgba(59, 51, 42, 0.1);
+
+  --danger: #a83a2a;
+  --danger-hover: #c42b1c;
+
+  --backdrop: rgba(43, 36, 27, 0.32);
+  --shadow-dialog: 0 18px 48px rgba(43, 36, 27, 0.22), 0 2px 8px rgba(43, 36, 27, 0.1);
+  --shadow-menu: 0 8px 24px rgba(43, 36, 27, 0.16), 0 1px 3px rgba(43, 36, 27, 0.08);
+  --shadow-control: 0 1px 1px rgba(43, 36, 27, 0.08);
+
+  --scrollbar-thumb: rgba(59, 51, 42, 0.22);
+  --selection: rgba(138, 98, 49, 0.18);
+  --focus-ring: rgba(138, 98, 49, 0.5);
+
+  --cm-text: #3b332a;
+  --cm-caret: #8a6231;
+  --cm-selection: rgba(138, 98, 49, 0.16);
+  --cm-active-line: rgba(59, 51, 42, 0.04);
+  --cm-gutter-text: #a2937c;
+  --cm-match: rgba(196, 152, 74, 0.3);
+  --cm-match-selected: rgba(196, 152, 74, 0.5);
+  --cm-heading: #322b23;
+  --cm-strong: #322b23;
+  --cm-emphasis: #6b5f4f;
+  --cm-link: #8a6231;
+  --cm-url: #988b76;
+  --cm-code: #96502a;
+  --cm-quote: #7d715e;
+  --cm-list-marker: #988b76;
+  --cm-muted: #988b76;
+  --cm-panel-bg: #eae1d0;
+  --cm-input-bg: #fdfaf3;
+  --cm-input-text: #3b332a;
+}
+
+/* Midnight — near-black with a cold blue edge. */
+:root[data-ui-theme="midnight"] {
+  color-scheme: dark;
+
+  --app-bg: #10141c;
+  --chrome-bg: #151a23;
+  --surface: #131822;
+  --surface-raised: #1b2130;
+  --surface-sunken: #0e1219;
+
+  --text: #dde3ee;
+  --text-secondary: #9fa8ba;
+  --text-muted: #6d7688;
+
+  --border-subtle: #232b3a;
+  --border: #2d3750;
+  --border-strong: #3d4a66;
+
+  --accent: #6f9fd8;
+  --accent-strong: #8fb8e6;
+  --accent-contrast: #0d1119;
+  --accent-soft: rgba(111, 159, 216, 0.15);
+  --mark-ink: #10141c;
+
+  --menu-hover: rgba(221, 227, 238, 0.07);
+  --menu-active: rgba(221, 227, 238, 0.11);
+
+  --danger: #e57a70;
+  --danger-hover: #c42b1c;
+
+  --backdrop: rgba(2, 4, 8, 0.6);
+  --shadow-dialog: 0 20px 56px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --shadow-control: 0 1px 1px rgba(0, 0, 0, 0.3);
+
+  --scrollbar-thumb: rgba(221, 227, 238, 0.16);
+  --selection: rgba(111, 159, 216, 0.26);
+  --focus-ring: rgba(111, 159, 216, 0.55);
+
+  --cm-text: #dde3ee;
+  --cm-caret: #6f9fd8;
+  --cm-selection: rgba(111, 159, 216, 0.22);
+  --cm-active-line: rgba(221, 227, 238, 0.04);
+  --cm-gutter-text: #4a5262;
+  --cm-match: rgba(196, 152, 74, 0.24);
+  --cm-match-selected: rgba(196, 152, 74, 0.42);
+  --cm-heading: #e8edf7;
+  --cm-strong: #e8edf7;
+  --cm-emphasis: #9fa8ba;
+  --cm-link: #6f9fd8;
+  --cm-url: #6d7688;
+  --cm-code: #cf8a5c;
+  --cm-quote: #8891a3;
+  --cm-list-marker: #6d7688;
+  --cm-muted: #6d7688;
+  --cm-panel-bg: #1b2130;
+  --cm-input-bg: #131822;
+  --cm-input-text: #dde3ee;
+}

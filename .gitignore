@@ -1,0 +1,34 @@
+# Dependencies and build output
+node_modules
+dist
+dist-ssr
+logs
+*.log
+
+# Update-signing key (see docs guide/building.md); never commit it
+.keys/
+
+# Local environment overrides
+*.local
+.env
+.env.*
+!.env.example
+
+# Tauri / Rust build output
+src-tauri/target
+src-tauri/gen/schemas
+
+# Specification and planning notes
+.spec/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.vscode/extensions.json

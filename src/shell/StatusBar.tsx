@@ -1,0 +1,98 @@
+import { useDocumentsStore } from "../features/documents/store";
+import type { CursorPosition } from "../features/documents/model";
+import { usePreferencesStore } from "../features/preferences/store";
+import { useUpdatesStore } from "../features/updates/store";
+import styles from "./StatusBar.module.css";
+
+interface StatusBarProps {
+  version: string;
+  onShowUpdate: () => void;
+}
+
+const MODE_LABELS = {
+  edit: "Edit",
+  preview: "Preview",
+  split: "Split",
+} as const;
+
+const DEFAULT_CURSOR: CursorPosition = { line: 1, column: 1 };
+
+export function StatusBar({ version, onShowUpdate }: StatusBarProps) {
+  const zoom = usePreferencesStore((state) => state.preferences.appearance.zoom);
+  const updateAvailable = useUpdatesStore((state) =>
+    state.status === "ready" && state.check?.available ? state.check : null,
+  );
+
+  const documents = useDocumentsStore((state) => state.documents);
+  const activeId = useDocumentsStore((state) => state.activeId);
+  const openError = useDocumentsStore((state) => state.openError);
+  const dismissError = useDocumentsStore((state) => state.dismissError);
+  const mode = useDocumentsStore(
+    (state) => state.documents.find((document) => document.id === state.activeId)?.mode ?? "split",
+  );
+  const cursor = useDocumentsStore((state) =>
+    state.activeId && state.cursors[state.activeId]
+      ? state.cursors[state.activeId]
+      : DEFAULT_CURSOR,
+  );
+
+  const document = documents.find((candidate) => candidate.id === activeId) ?? null;
+
+  return (
+    <footer className={styles.statusbar}>
+      <div className={styles.left}>
+        {openError ? (
+          <button
+            aria-label="Dismiss"
+            className={styles.error}
+            onClick={dismissError}
+            title={openError}
+            type="button"
+          >
+            {openError}
+          </button>
+        ) : document ? (
+          <>
+            <span className={styles.statusItem}>{document.name}</span>
+            {document.dirty ? (
+              <span className={styles.statusItem} title="Unsaved changes">
+                •
+              </span>
+            ) : null}
+          </>
+        ) : (
+          <span className={styles.statusItem}>No document open</span>
+        )}
+      </div>
+
+      <div className={styles.right}>
+        {document ? (
+          <>
+            <span className={styles.statusItem}>
+              Ln {cursor.line}, Col {cursor.column}
+            </span>
+            <span className={styles.divider} />
+            <span className={styles.statusItem}>{MODE_LABELS[mode]}</span>
+            <span className={styles.divider} />
+          </>
+        ) : null}
+        <span className={styles.statusItem}>{Math.round(zoom * 100)}%</span>
+        <span className={styles.divider} />
+        {updateAvailable ? (
+          <>
+            <button
+              className={styles.update}
+              onClick={onShowUpdate}
+              title={`Marklet ${updateAvailable.latest} is available`}
+              type="button"
+            >
+              Update available
+            </button>
+            <span className={styles.divider} />
+          </>
+        ) : null}
+        <span className={styles.statusItem}>Marklet {version}</span>
+      </div>
+    </footer>
+  );
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Marklet">
+  <rect fill="#2e5d7d" height="24" rx="5.5" width="24" />
+  <path
+    d="M6.75 8.25h7.5M6.75 12h10.5M6.75 15.75h6.25"
+    fill="none"
+    stroke="#f8f6f2"
+    stroke-linecap="round"
+    stroke-width="1.7"
+  />
+</svg>
