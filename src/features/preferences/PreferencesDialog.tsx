@@ -265,10 +265,16 @@ export function PreferencesDialog({ open, onClose }: PreferencesDialogProps) {
   useLayoutEffect(() => {
     if (!open) {
       animateHeightRef.current = false;
-      setAnimateHeight(false);
-      setIsResizing(false);
       previousTabRef.current = activeTab;
-      return;
+
+      // The dialog is hidden while closed, so the reset can wait for the next
+      // frame; deferring keeps it out of the effect's synchronous render path.
+      const frame = requestAnimationFrame(() => {
+        setAnimateHeight(false);
+        setIsResizing(false);
+      });
+
+      return () => cancelAnimationFrame(frame);
     }
 
     const content = panelContentRef.current;
@@ -518,350 +524,351 @@ export function PreferencesDialog({ open, onClose }: PreferencesDialogProps) {
           style={bodyHeight === undefined ? undefined : { height: bodyHeight }}
         >
           <div className={styles.panelContent} ref={panelContentRef}>
-          {activeTab === "general" ? (
-            <div aria-labelledby={tabId("general")} id={panelId("general")} role="tabpanel">
-              <Section title="General">
-                <div className={styles.row}>
-                  <span className={styles.label}>UI theme</span>
-                  <div className={styles.themeControls}>
-                    <select
-                      aria-label="UI theme"
-                      className={styles.fontSelect}
-                      id="ui-theme"
-                      onChange={(event) => setUiTheme(event.currentTarget.value)}
-                      value={theme}
-                    >
-                      {UI_THEMES.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                      {customThemes.map((name) => (
-                        <option key={`custom:${name}`} value={`custom:${name}`}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      className={styles.textButton}
-                      onClick={() => uiThemeInputRef.current?.click()}
-                      type="button"
-                    >
-                      Import…
-                    </button>
-                    <input
-                      accept=".css,text/css"
-                      hidden
-                      onChange={(event) => {
-                        const file = event.currentTarget.files?.[0];
-                        if (file) {
-                          void importTheme(file, "ui");
-                        }
-                        event.currentTarget.value = "";
-                      }}
-                      ref={uiThemeInputRef}
-                      type="file"
-                    />
-                  </div>
-                </div>
-
-                <div className={styles.row}>
-                  <span className={styles.label}>Interface zoom</span>
-                  <Stepper
-                    ariaLabel="interface zoom"
-                    canDecrease={zoom > MIN_ZOOM}
-                    canIncrease={zoom < MAX_ZOOM}
-                    onDecrease={zoomOut}
-                    onIncrease={zoomIn}
-                    value={`${Math.round(zoom * 100)}%`}
-                  />
-                </div>
-
-                <SwitchRow
-                  checked={showStatusBar}
-                  label="Show status bar"
-                  onChange={setShowStatusBar}
-                />
-              </Section>
-            </div>
-          ) : null}
-
-          {activeTab === "documents" ? (
-            <div aria-labelledby={tabId("documents")} id={panelId("documents")} role="tabpanel">
-              <Section title="Documents">
-                <div className={styles.row}>
-                  <label className={styles.label} htmlFor="startup-mode">
-                    On startup
-                  </label>
-                  <select
-                    className={styles.fontSelect}
-                    id="startup-mode"
-                    onChange={(event) => {
-                      const value = event.currentTarget.value;
-                      if (isStartupMode(value)) {
-                        setStartupMode(value);
-                      }
-                    }}
-                    value={startupMode}
-                  >
-                    {STARTUP_MODES.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <SwitchRow
-                  checked={autoReload}
-                  label="Auto reload"
-                  onChange={setAutoReload}
-                  title="Reload open documents automatically when they change on disk"
-                />
-              </Section>
-            </div>
-          ) : null}
-
-          {activeTab === "updates" ? (
-            <div aria-labelledby={tabId("updates")} id={panelId("updates")} role="tabpanel">
-              <Section title="Updates">
-                <SwitchRow
-                  checked={checkOnLaunch}
-                  label="Check when Marklet starts"
-                  onChange={setCheckOnLaunch}
-                  title="Look for a newer version in the background each time Marklet opens. Marklet never restarts without asking."
-                />
-                <p className={styles.sectionNote}>
-                  Installed copies also update in the background, at most every four hours, while
-                  Marklet is closed. Check for a newer version at any time from Help → Check for
-                  Updates.
-                </p>
-              </Section>
-            </div>
-          ) : null}
-
-          {activeTab === "editor" ? (
-            <div aria-labelledby={tabId("editor")} id={panelId("editor")} role="tabpanel">
-              <Section title="Editor appearance">
-                <FontSelect
-                  defaultLabel={`Default (${EMBEDDED_FONTS.mono})`}
-                  fonts={systemFonts}
-                  id="editor-font"
-                  label="Font"
-                  onChange={setEditorFontFamily}
-                  value={typography.editorFontFamily}
-                />
-
-                <StepperRow
-                  ariaLabel="editor font size"
-                  canDecrease={typography.editorFontSize > LIMITS.editorFontSize.min}
-                  canIncrease={typography.editorFontSize < LIMITS.editorFontSize.max}
-                  label="Font size"
-                  onDecrease={() => stepEditorFontSize(-1)}
-                  onIncrease={() => stepEditorFontSize(1)}
-                  value={`${typography.editorFontSize}px`}
-                />
-
-                <StepperRow
-                  ariaLabel="editor line height"
-                  canDecrease={typography.editorLineHeight > LIMITS.editorLineHeight.min}
-                  canIncrease={typography.editorLineHeight < LIMITS.editorLineHeight.max}
-                  label="Line height"
-                  onDecrease={() => stepEditorLineHeight(-0.1)}
-                  onIncrease={() => stepEditorLineHeight(0.1)}
-                  value={typography.editorLineHeight.toFixed(1)}
-                />
-
-                <StepperRow
-                  ariaLabel="tab size"
-                  canDecrease={typography.editorTabSize > LIMITS.editorTabSize.min}
-                  canIncrease={typography.editorTabSize < LIMITS.editorTabSize.max}
-                  label="Tab size"
-                  onDecrease={() => setEditorTabSize(typography.editorTabSize - 1)}
-                  onIncrease={() => setEditorTabSize(typography.editorTabSize + 1)}
-                  value={`${typography.editorTabSize}`}
-                />
-
-                <SwitchRow
-                  checked={typography.editorWordWrap}
-                  label="Word wrap"
-                  onChange={setEditorWordWrap}
-                />
-                <SwitchRow
-                  checked={typography.editorLineNumbers}
-                  label="Line numbers"
-                  onChange={setEditorLineNumbers}
-                />
-                <SwitchRow
-                  checked={typography.editorActiveLine}
-                  label="Highlight current line"
-                  onChange={setEditorActiveLine}
-                />
-              </Section>
-            </div>
-          ) : null}
-
-          {activeTab === "preview" ? (
-            <div aria-labelledby={tabId("preview")} id={panelId("preview")} role="tabpanel">
-              <Section title="Preview appearance">
-                <div className={styles.livePreview}>
-                  <Preview
-                    backgroundColor={typography.previewBackgroundColor}
-                    codeBlockStyle={typography.previewCodeBlockStyle}
-                    compact
-                    contentWidth={80}
-                    fontFamily={typography.previewFontFamily}
-                    fontSize={Math.min(typography.previewFontSize, 14)}
-                    foregroundColor={typography.previewForegroundColor}
-                    headingScale={typography.previewHeadingScale}
-                    lineHeight={typography.previewLineHeight}
-                    linkColor={typography.previewLinkColor}
-                    markdown={SAMPLE_PREVIEW}
-                    theme={typography.previewTheme}
-                  />
-                </div>
-
-                <div className={styles.row}>
-                  <span className={styles.label}>Theme</span>
-                  <div className={styles.themeControls}>
-                    <select
-                      className={styles.fontSelect}
-                      id="preview-theme"
-                      onChange={(event) => setPreviewTheme(event.currentTarget.value)}
-                      value={typography.previewTheme}
-                    >
-                      {PREVIEW_THEMES.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                      {customThemes.map((name) => (
-                        <option key={`custom-preview:${name}`} value={`custom:${name}`}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      className={styles.textButton}
-                      onClick={() => previewThemeInputRef.current?.click()}
-                      type="button"
-                    >
-                      Import…
-                    </button>
-                    <input
-                      accept=".css,text/css"
-                      hidden
-                      onChange={(event) => {
-                        const file = event.currentTarget.files?.[0];
-                        if (file) {
-                          void importTheme(file, "preview");
-                        }
-                        event.currentTarget.value = "";
-                      }}
-                      ref={previewThemeInputRef}
-                      type="file"
-                    />
-                  </div>
-                </div>
-
-                <FontSelect
-                  defaultLabel={`Default (${EMBEDDED_FONTS.sans})`}
-                  fonts={systemFonts}
-                  id="preview-font"
-                  label="Font"
-                  onChange={setPreviewFontFamily}
-                  value={typography.previewFontFamily}
-                />
-
-                <StepperRow
-                  ariaLabel="preview font size"
-                  canDecrease={typography.previewFontSize > LIMITS.previewFontSize.min}
-                  canIncrease={typography.previewFontSize < LIMITS.previewFontSize.max}
-                  label="Font size"
-                  onDecrease={() => stepPreviewFontSize(-1)}
-                  onIncrease={() => stepPreviewFontSize(1)}
-                  value={`${typography.previewFontSize}px`}
-                />
-
-                <StepperRow
-                  ariaLabel="preview line height"
-                  canDecrease={typography.previewLineHeight > LIMITS.previewLineHeight.min}
-                  canIncrease={typography.previewLineHeight < LIMITS.previewLineHeight.max}
-                  label="Line height"
-                  onDecrease={() => stepPreviewLineHeight(-0.1)}
-                  onIncrease={() => stepPreviewLineHeight(0.1)}
-                  value={typography.previewLineHeight.toFixed(1)}
-                />
-
-                <StepperRow
-                  ariaLabel="heading scale"
-                  canDecrease={typography.previewHeadingScale > LIMITS.previewHeadingScale.min}
-                  canIncrease={typography.previewHeadingScale < LIMITS.previewHeadingScale.max}
-                  label="Heading scale"
-                  onDecrease={() => stepPreviewHeadingScale(-0.05)}
-                  onIncrease={() => stepPreviewHeadingScale(0.05)}
-                  value={`×${typography.previewHeadingScale.toFixed(2)}`}
-                />
-
-                <StepperRow
-                  ariaLabel="preview width"
-                  canDecrease={typography.previewContentWidth > LIMITS.previewContentWidth.min}
-                  canIncrease={typography.previewContentWidth < LIMITS.previewContentWidth.max}
-                  label="Content width"
-                  onDecrease={() => stepPreviewContentWidth(-4)}
-                  onIncrease={() => stepPreviewContentWidth(4)}
-                  value={`${typography.previewContentWidth}ch`}
-                />
-
-                <div className={styles.row}>
-                  <span className={styles.label}>Code blocks</span>
-                  <div
-                    aria-label="Code block appearance"
-                    className={styles.segmented}
-                    role="radiogroup"
-                  >
-                    {CODE_BLOCK_STYLES.map((option) => (
+            {activeTab === "general" ? (
+              <div aria-labelledby={tabId("general")} id={panelId("general")} role="tabpanel">
+                <Section title="General">
+                  <div className={styles.row}>
+                    <span className={styles.label}>UI theme</span>
+                    <div className={styles.themeControls}>
+                      <select
+                        aria-label="UI theme"
+                        className={styles.fontSelect}
+                        id="ui-theme"
+                        onChange={(event) => setUiTheme(event.currentTarget.value)}
+                        value={theme}
+                      >
+                        {UI_THEMES.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                        {customThemes.map((name) => (
+                          <option key={`custom:${name}`} value={`custom:${name}`}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
                       <button
-                        aria-checked={typography.previewCodeBlockStyle === option.value}
-                        className={`${styles.segment} ${
-                          typography.previewCodeBlockStyle === option.value
-                            ? styles.segmentActive
-                            : ""
-                        }`}
-                        key={option.value}
-                        onClick={() => setPreviewCodeBlockStyle(option.value as CodeBlockStyle)}
-                        role="radio"
+                        className={styles.textButton}
+                        onClick={() => uiThemeInputRef.current?.click()}
                         type="button"
                       >
-                        {option.label}
+                        Import…
                       </button>
-                    ))}
+                      <input
+                        accept=".css,text/css"
+                        hidden
+                        onChange={(event) => {
+                          const file = event.currentTarget.files?.[0];
+                          if (file) {
+                            void importTheme(file, "ui");
+                          }
+                          event.currentTarget.value = "";
+                        }}
+                        ref={uiThemeInputRef}
+                        type="file"
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <ColourRow
-                  label="Link colour"
-                  onChange={setPreviewLinkColor}
-                  value={typography.previewLinkColor}
-                />
-                <ColourRow
-                  label="Background"
-                  onChange={setPreviewBackgroundColor}
-                  value={typography.previewBackgroundColor}
-                />
-                <ColourRow
-                  label="Text colour"
-                  onChange={setPreviewForegroundColor}
-                  value={typography.previewForegroundColor}
-                />
-              </Section>
-            </div>
-          ) : null}
+                  <div className={styles.row}>
+                    <span className={styles.label}>Interface zoom</span>
+                    <Stepper
+                      ariaLabel="interface zoom"
+                      canDecrease={zoom > MIN_ZOOM}
+                      canIncrease={zoom < MAX_ZOOM}
+                      onDecrease={zoomOut}
+                      onIncrease={zoomIn}
+                      value={`${Math.round(zoom * 100)}%`}
+                    />
+                  </div>
+
+                  <SwitchRow
+                    checked={showStatusBar}
+                    label="Show status bar"
+                    onChange={setShowStatusBar}
+                  />
+                </Section>
+              </div>
+            ) : null}
+
+            {activeTab === "documents" ? (
+              <div aria-labelledby={tabId("documents")} id={panelId("documents")} role="tabpanel">
+                <Section title="Documents">
+                  <div className={styles.row}>
+                    <label className={styles.label} htmlFor="startup-mode">
+                      On startup
+                    </label>
+                    <select
+                      className={styles.fontSelect}
+                      id="startup-mode"
+                      onChange={(event) => {
+                        const value = event.currentTarget.value;
+                        if (isStartupMode(value)) {
+                          setStartupMode(value);
+                        }
+                      }}
+                      value={startupMode}
+                    >
+                      {STARTUP_MODES.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <SwitchRow
+                    checked={autoReload}
+                    label="Auto reload"
+                    onChange={setAutoReload}
+                    title="Reload open documents automatically when they change on disk"
+                  />
+                </Section>
+              </div>
+            ) : null}
+
+            {activeTab === "updates" ? (
+              <div aria-labelledby={tabId("updates")} id={panelId("updates")} role="tabpanel">
+                <Section title="Updates">
+                  <SwitchRow
+                    checked={checkOnLaunch}
+                    label="Check when Marklet starts"
+                    onChange={setCheckOnLaunch}
+                    title="Look for a newer version in the background each time Marklet opens. Marklet never restarts without asking."
+                  />
+                  <p className={styles.sectionNote}>
+                    Installed copies also update in the background, at most every four hours, while
+                    Marklet is closed. Check for a newer version at any time from Help → Check for
+                    Updates.
+                  </p>
+                </Section>
+              </div>
+            ) : null}
+
+            {activeTab === "editor" ? (
+              <div aria-labelledby={tabId("editor")} id={panelId("editor")} role="tabpanel">
+                <Section title="Editor appearance">
+                  <FontSelect
+                    defaultLabel={`Default (${EMBEDDED_FONTS.mono})`}
+                    fonts={systemFonts}
+                    id="editor-font"
+                    label="Font"
+                    onChange={setEditorFontFamily}
+                    value={typography.editorFontFamily}
+                  />
+
+                  <StepperRow
+                    ariaLabel="editor font size"
+                    canDecrease={typography.editorFontSize > LIMITS.editorFontSize.min}
+                    canIncrease={typography.editorFontSize < LIMITS.editorFontSize.max}
+                    label="Font size"
+                    onDecrease={() => stepEditorFontSize(-1)}
+                    onIncrease={() => stepEditorFontSize(1)}
+                    value={`${typography.editorFontSize}px`}
+                  />
+
+                  <StepperRow
+                    ariaLabel="editor line height"
+                    canDecrease={typography.editorLineHeight > LIMITS.editorLineHeight.min}
+                    canIncrease={typography.editorLineHeight < LIMITS.editorLineHeight.max}
+                    label="Line height"
+                    onDecrease={() => stepEditorLineHeight(-0.1)}
+                    onIncrease={() => stepEditorLineHeight(0.1)}
+                    value={typography.editorLineHeight.toFixed(1)}
+                  />
+
+                  <StepperRow
+                    ariaLabel="tab size"
+                    canDecrease={typography.editorTabSize > LIMITS.editorTabSize.min}
+                    canIncrease={typography.editorTabSize < LIMITS.editorTabSize.max}
+                    label="Tab size"
+                    onDecrease={() => setEditorTabSize(typography.editorTabSize - 1)}
+                    onIncrease={() => setEditorTabSize(typography.editorTabSize + 1)}
+                    value={`${typography.editorTabSize}`}
+                  />
+
+                  <SwitchRow
+                    checked={typography.editorWordWrap}
+                    label="Word wrap"
+                    onChange={setEditorWordWrap}
+                  />
+                  <SwitchRow
+                    checked={typography.editorLineNumbers}
+                    label="Line numbers"
+                    onChange={setEditorLineNumbers}
+                  />
+                  <SwitchRow
+                    checked={typography.editorActiveLine}
+                    label="Highlight current line"
+                    onChange={setEditorActiveLine}
+                  />
+                </Section>
+              </div>
+            ) : null}
+
+            {activeTab === "preview" ? (
+              <div aria-labelledby={tabId("preview")} id={panelId("preview")} role="tabpanel">
+                <Section title="Preview appearance">
+                  <div className={styles.livePreview}>
+                    <Preview
+                      backgroundColor={typography.previewBackgroundColor}
+                      codeBlockStyle={typography.previewCodeBlockStyle}
+                      compact
+                      contentWidth={80}
+                      fontFamily={typography.previewFontFamily}
+                      fontSize={Math.min(typography.previewFontSize, 14)}
+                      foregroundColor={typography.previewForegroundColor}
+                      headingScale={typography.previewHeadingScale}
+                      lineHeight={typography.previewLineHeight}
+                      linkColor={typography.previewLinkColor}
+                      markdown={SAMPLE_PREVIEW}
+                      theme={typography.previewTheme}
+                    />
+                  </div>
+
+                  <div className={styles.row}>
+                    <span className={styles.label}>Theme</span>
+                    <div className={styles.themeControls}>
+                      <select
+                        className={styles.fontSelect}
+                        id="preview-theme"
+                        onChange={(event) => setPreviewTheme(event.currentTarget.value)}
+                        value={typography.previewTheme}
+                      >
+                        {PREVIEW_THEMES.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                        {customThemes.map((name) => (
+                          <option key={`custom-preview:${name}`} value={`custom:${name}`}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        className={styles.textButton}
+                        onClick={() => previewThemeInputRef.current?.click()}
+                        type="button"
+                      >
+                        Import…
+                      </button>
+                      <input
+                        accept=".css,text/css"
+                        hidden
+                        onChange={(event) => {
+                          const file = event.currentTarget.files?.[0];
+                          if (file) {
+                            void importTheme(file, "preview");
+                          }
+                          event.currentTarget.value = "";
+                        }}
+                        ref={previewThemeInputRef}
+                        type="file"
+                      />
+                    </div>
+                  </div>
+
+                  <FontSelect
+                    defaultLabel={`Default (${EMBEDDED_FONTS.sans})`}
+                    fonts={systemFonts}
+                    id="preview-font"
+                    label="Font"
+                    onChange={setPreviewFontFamily}
+                    value={typography.previewFontFamily}
+                  />
+
+                  <StepperRow
+                    ariaLabel="preview font size"
+                    canDecrease={typography.previewFontSize > LIMITS.previewFontSize.min}
+                    canIncrease={typography.previewFontSize < LIMITS.previewFontSize.max}
+                    label="Font size"
+                    onDecrease={() => stepPreviewFontSize(-1)}
+                    onIncrease={() => stepPreviewFontSize(1)}
+                    value={`${typography.previewFontSize}px`}
+                  />
+
+                  <StepperRow
+                    ariaLabel="preview line height"
+                    canDecrease={typography.previewLineHeight > LIMITS.previewLineHeight.min}
+                    canIncrease={typography.previewLineHeight < LIMITS.previewLineHeight.max}
+                    label="Line height"
+                    onDecrease={() => stepPreviewLineHeight(-0.1)}
+                    onIncrease={() => stepPreviewLineHeight(0.1)}
+                    value={typography.previewLineHeight.toFixed(1)}
+                  />
+
+                  <StepperRow
+                    ariaLabel="heading scale"
+                    canDecrease={typography.previewHeadingScale > LIMITS.previewHeadingScale.min}
+                    canIncrease={typography.previewHeadingScale < LIMITS.previewHeadingScale.max}
+                    label="Heading scale"
+                    onDecrease={() => stepPreviewHeadingScale(-0.05)}
+                    onIncrease={() => stepPreviewHeadingScale(0.05)}
+                    value={`×${typography.previewHeadingScale.toFixed(2)}`}
+                  />
+
+                  <StepperRow
+                    ariaLabel="preview width"
+                    canDecrease={typography.previewContentWidth > LIMITS.previewContentWidth.min}
+                    canIncrease={typography.previewContentWidth < LIMITS.previewContentWidth.max}
+                    label="Content width"
+                    onDecrease={() => stepPreviewContentWidth(-4)}
+                    onIncrease={() => stepPreviewContentWidth(4)}
+                    value={`${typography.previewContentWidth}ch`}
+                  />
+
+                  <div className={styles.row}>
+                    <span className={styles.label}>Code blocks</span>
+                    <div
+                      aria-label="Code block appearance"
+                      className={styles.segmented}
+                      role="radiogroup"
+                    >
+                      {CODE_BLOCK_STYLES.map((option) => (
+                        <button
+                          aria-checked={typography.previewCodeBlockStyle === option.value}
+                          className={`${styles.segment} ${
+                            typography.previewCodeBlockStyle === option.value
+                              ? styles.segmentActive
+                              : ""
+                          }`}
+                          key={option.value}
+                          onClick={() => setPreviewCodeBlockStyle(option.value as CodeBlockStyle)}
+                          role="radio"
+                          type="button"
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <ColourRow
+                    label="Link colour"
+                    onChange={setPreviewLinkColor}
+                    value={typography.previewLinkColor}
+                  />
+                  <ColourRow
+                    label="Background"
+                    onChange={setPreviewBackgroundColor}
+                    value={typography.previewBackgroundColor}
+                  />
+                  <ColourRow
+                    label="Text colour"
+                    onChange={setPreviewForegroundColor}
+                    value={typography.previewForegroundColor}
+                  />
+                </Section>
+              </div>
+            ) : null}
           </div>
         </div>
 
         <p className={styles.note}>
-          {transferMessage ?? "Changes apply immediately and are saved to your Marklet configuration."}
+          {transferMessage ??
+            "Changes apply immediately and are saved to your Marklet configuration."}
         </p>
 
         <footer className={styles.footer}>
