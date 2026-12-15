@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { closeWindow } from "../../lib/window";
-import { saveMarkdownFile } from "./bridge";
+import { readMarkdownFile, saveMarkdownFile } from "./bridge";
 import { useDocumentsStore } from "./store";
 
 vi.mock("../../lib/window", () => ({ closeWindow: vi.fn() }));
@@ -12,6 +12,9 @@ vi.mock("./bridge", async (importOriginal) => {
   return {
     ...actual,
     pickSaveMarkdownPath: vi.fn(async () => null),
+    readMarkdownFile: vi.fn(async () => {
+      throw new Error("not mocked");
+    }),
     saveMarkdownFile: vi.fn(async () => undefined),
   };
 });
@@ -40,6 +43,7 @@ function fileDoc(id: string, content: string, dirty: boolean) {
     conflict: false,
     diskChanged: false,
     fileMissing: false,
+    goal: null,
   };
 }
 
@@ -303,6 +307,7 @@ describe("the documents store", () => {
           conflict: false,
           diskChanged: false,
           fileMissing: false,
+          goal: null,
         },
       ],
       activeId: "second",
@@ -335,6 +340,7 @@ describe("the documents store", () => {
           conflict: false,
           diskChanged: false,
           fileMissing: false,
+          goal: null,
         },
         {
           id: "b",
@@ -346,6 +352,7 @@ describe("the documents store", () => {
           conflict: false,
           diskChanged: false,
           fileMissing: false,
+          goal: null,
         },
         {
           id: "c",
@@ -357,6 +364,7 @@ describe("the documents store", () => {
           conflict: false,
           diskChanged: false,
           fileMissing: false,
+          goal: null,
         },
       ],
       activeId: "b",
@@ -385,6 +393,7 @@ describe("external change handling", () => {
           conflict: false,
           diskChanged: false,
           fileMissing: false,
+          goal: null,
         },
       ],
       activeId: "disk-doc",
@@ -448,5 +457,41 @@ describe("saving documents", () => {
 
     expect(useDocumentsStore.getState().documents).toHaveLength(0);
     expect(useDocumentsStore.getState().openError).toBeNull();
+  });
+});
+
+describe("writing goals", () => {
+  it("sets and clears the goal of the given document", () => {
+    useDocumentsStore.getState().openSampleDocument();
+    const document = useDocumentsStore.getState().documents[0];
+
+    useDocumentsStore.getState().setGoal(document.id, { metric: "words", target: 750 });
+    expect(useDocumentsStore.getState().documents[0].goal).toEqual({
+      metric: "words",
+      target: 750,
+    });
+
+    useDocumentsStore.getState().setGoal(document.id, null);
+    expect(useDocumentsStore.getState().documents[0].goal).toBeNull();
+  });
+
+  it("restores a goal with a restored session tab", async () => {
+    vi.mocked(readMarkdownFile).mockResolvedValue({
+      path: "C:/notes/goal.md",
+      name: "goal.md",
+      content: "words",
+    });
+
+    await useDocumentsStore
+      .getState()
+      .restoreSession(
+        [{ path: "C:/notes/goal.md", mode: "split", goal: { metric: "words", target: 500 } }],
+        [],
+      );
+
+    expect(useDocumentsStore.getState().documents[0].goal).toEqual({
+      metric: "words",
+      target: 500,
+    });
   });
 });

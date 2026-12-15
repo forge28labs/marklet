@@ -1,5 +1,7 @@
 export type ViewMode = "edit" | "preview" | "split";
 
+import type { WritingGoal } from "../statistics/statistics";
+
 export interface MarkdownDocument {
   id: string;
   name: string;
@@ -14,6 +16,8 @@ export interface MarkdownDocument {
   diskChanged: boolean;
   /** The file could not be found on disk the last time it was read. */
   fileMissing: boolean;
+  /** Per-document writing goal, or null when no goal is set. */
+  goal: WritingGoal | null;
 }
 
 export interface CursorPosition {

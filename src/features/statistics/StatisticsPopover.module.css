@@ -1,0 +1,149 @@
+.panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--statusbar-height) + 6px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 280px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
+  font-size: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.statistics {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.statistic {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.statisticLabel {
+  color: var(--text-muted);
+}
+
+.statisticValue {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.goal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.goalTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.goalRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.goalInput {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--chrome-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.goalInput:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.goalMetric {
+  flex: none;
+  padding: 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--chrome-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.goalMetric:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.goalClear {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.goalClear:hover {
+  background: var(--menu-hover);
+  color: var(--text);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.progressTrack {
+  overflow: hidden;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border-subtle);
+}
+
+.progressBar {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 160ms ease-out;
+}
+
+.progressBarReached {
+  background: var(--accent);
+}
+
+.progressText {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressBar {
+    transition: none;
+  }
+}

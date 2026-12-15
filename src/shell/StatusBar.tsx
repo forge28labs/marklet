@@ -1,10 +1,14 @@
 import { SidebarLeftIcon, SidebarLeft01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useMemo, useState } from "react";
 
 import { useDocumentsStore } from "../features/documents/store";
 import type { CursorPosition } from "../features/documents/model";
 import { usePreferencesStore } from "../features/preferences/store";
 import { useUpdatesStore } from "../features/updates/store";
+import { computeDocumentStatistics, formatCount } from "../features/statistics/statistics";
+import { GoalBar } from "../features/statistics/GoalBar";
+import { StatisticsPopover } from "../features/statistics/StatisticsPopover";
 import styles from "./StatusBar.module.css";
 
 interface StatusBarProps {
@@ -43,8 +47,19 @@ export function StatusBar({ version, showOutline, onToggleOutline, onShowUpdate 
 
   const document = documents.find((candidate) => candidate.id === activeId) ?? null;
 
+  const [statisticsOpen, setStatisticsOpen] = useState(false);
+  const content = document?.content ?? null;
+  const statistics = useMemo(
+    () => (content === null ? null : computeDocumentStatistics(content)),
+    [content],
+  );
+  const setGoal = useDocumentsStore((state) => state.setGoal);
+
   return (
     <footer className={styles.statusbar}>
+      {document !== null && statistics !== null && document.goal !== null ? (
+        <GoalBar goal={document.goal} statistics={statistics} />
+      ) : null}
       <div className={styles.left}>
         <button
           aria-label={showOutline ? "Hide document outline" : "Show document outline"}
@@ -91,6 +106,25 @@ export function StatusBar({ version, showOutline, onToggleOutline, onShowUpdate 
             <span className={styles.statusItem}>
               Ln {cursor.line}, Col {cursor.column}
             </span>
+            <span className={styles.divider} />
+            <button
+              aria-expanded={statisticsOpen}
+              aria-haspopup="dialog"
+              className={styles.wordCount}
+              onClick={() => setStatisticsOpen((open) => !open)}
+              title="Document statistics"
+              type="button"
+            >
+              {formatCount(statistics?.words ?? 0)} words
+            </button>
+            {statisticsOpen && document ? (
+              <StatisticsPopover
+                content={document.content}
+                goal={document.goal}
+                onClose={() => setStatisticsOpen(false)}
+                onSetGoal={(goal) => setGoal(document.id, goal)}
+              />
+            ) : null}
             <span className={styles.divider} />
             <span className={styles.statusItem}>{MODE_LABELS[mode]}</span>
             <span className={styles.divider} />

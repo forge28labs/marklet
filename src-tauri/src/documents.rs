@@ -23,6 +23,9 @@ pub struct LoadedFile {
 pub struct SessionTab {
     pub path: String,
     pub mode: String,
+    /// Per-document word-count goal; only meaningful to the frontend.
+    #[serde(default)]
+    pub goal: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

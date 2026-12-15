@@ -1,8 +1,10 @@
 import { isViewMode } from "./model";
+import { normalizeWritingGoal, type WritingGoal } from "../statistics/statistics";
 
 export interface SessionTab {
   path: string;
   mode: string;
+  goal: WritingGoal | null;
 }
 
 /**
@@ -24,7 +26,13 @@ export function normalizeSession(value: unknown): Session {
 
   const tabs = (Array.isArray(root?.tabs) ? root.tabs : []).flatMap((tab): SessionTab[] => {
     if (typeof tab?.path === "string" && tab.path.length > 0) {
-      return [{ path: tab.path, mode: isViewMode(tab.mode) ? tab.mode : "split" }];
+      return [
+        {
+          path: tab.path,
+          mode: isViewMode(tab.mode) ? tab.mode : "split",
+          goal: normalizeWritingGoal(tab.goal),
+        },
+      ];
     }
 
     return [];

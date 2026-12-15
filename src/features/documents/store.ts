@@ -11,6 +11,7 @@ import {
   type ViewMode,
 } from "./model";
 import { SAMPLE_DOCUMENT, SAMPLE_DOCUMENT_NAME } from "./sample";
+import type { WritingGoal } from "../statistics/statistics";
 
 type PendingClose = { kind: "one" | "all"; id: string } | { kind: "reload"; id: string };
 
@@ -36,6 +37,7 @@ interface DocumentsState {
   activate: (id: string) => void;
   setMode: (mode: ViewMode) => void;
   setContent: (id: string, content: string) => void;
+  setGoal: (id: string, goal: WritingGoal | null) => void;
   setCursor: (id: string, cursor: CursorPosition) => void;
   requestClose: (id: string) => void;
   requestCloseAll: () => void;
@@ -51,7 +53,10 @@ interface DocumentsState {
   handleExternalChange: (path: string, autoReload: boolean) => Promise<void>;
   dismissError: () => void;
   /** Restores a previously persisted session; used once at application start. */
-  restoreSession: (tabs: { path: string; mode: ViewMode }[], recents: string[]) => Promise<void>;
+  restoreSession: (
+    tabs: { path: string; mode: ViewMode; goal: WritingGoal | null }[],
+    recents: string[],
+  ) => Promise<void>;
 }
 
 function nextDocumentId(): string {
@@ -118,6 +123,7 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
     conflict: false,
     diskChanged: false,
     fileMissing: false,
+    goal: null,
   });
 
   const applyLoadedFile = (
@@ -202,6 +208,7 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
           conflict: false,
           diskChanged: false,
           fileMissing: false,
+          goal: null,
         };
 
         return {
@@ -228,6 +235,7 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
           conflict: false,
           diskChanged: false,
           fileMissing: false,
+          goal: null,
         };
 
         return {
@@ -258,6 +266,13 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
       })),
 
     setCursor: (id, cursor) => set((state) => ({ cursors: { ...state.cursors, [id]: cursor } })),
+
+    setGoal: (id, goal) =>
+      set((state) => ({
+        documents: state.documents.map((document) =>
+          document.id === id && document.goal !== goal ? { ...document, goal } : document,
+        ),
+      })),
 
     requestClose: (id) => {
       if (get().pendingClose) {
@@ -534,7 +549,9 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
           lastId = opened.id;
           set((state) => ({
             documents: state.documents.map((document) =>
-              document.id === opened.id ? { ...document, mode: tab.mode } : document,
+              document.id === opened.id
+                ? { ...document, mode: tab.mode, goal: tab.goal }
+                : document,
             ),
           }));
         }

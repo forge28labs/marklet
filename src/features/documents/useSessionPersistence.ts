@@ -57,6 +57,7 @@ export function useSessionPersistence(): void {
         .map((tab) => ({
           path: tab.path,
           mode: isViewMode(tab.mode) ? tab.mode : ("split" as const),
+          goal: tab.goal,
         }));
 
       const startupMode = usePreferencesStore.getState().preferences.documents.startupMode;
@@ -81,7 +82,11 @@ export function useSessionPersistence(): void {
       const state = useDocumentsStore.getState();
       let tabs: Session["tabs"] = state.documents
         .filter((document) => document.path !== null)
-        .map((document) => ({ path: document.path as string, mode: document.mode }));
+        .map((document) => ({
+          path: document.path as string,
+          mode: document.mode,
+          goal: document.goal,
+        }));
 
       let activeTab = state.documents.findIndex(
         (document) => document.id === state.activeId && document.path !== null,

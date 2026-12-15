@@ -1,11 +1,11 @@
 .statusbar {
   grid-row: 5;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: var(--statusbar-height);
   padding: 0 10px;
-  overflow: hidden;
   border-top: 1px solid var(--border-subtle);
   background: var(--chrome-bg);
   color: var(--text-muted);
@@ -16,6 +16,7 @@
 
 .left,
 .right {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -89,4 +90,24 @@
   width: 1px;
   height: 10px;
   background: var(--border);
+}
+
+.wordCount {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wordCount:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.wordCount[aria-expanded="true"] {
+  color: var(--accent);
 }
