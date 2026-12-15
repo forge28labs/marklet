@@ -1,0 +1,27 @@
+name: General Feedback
+description: Share general feedback or ideas about Marklet.
+title: "[Feedback]: "
+labels: ["feedback"]
+body:
+  - type: dropdown
+    id: feedback-type
+    attributes:
+      label: What is your feedback about?
+      options:
+        - General experience
+        - User interface and design
+        - Performance
+        - Accessibility
+        - Documentation
+        - Something else
+    validations:
+      required: true
+
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your feedback
+      description: Tell us what you think.
+      placeholder: I'd like to share...
+    validations:
+      required: true

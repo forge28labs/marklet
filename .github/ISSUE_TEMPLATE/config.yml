@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Marklet Discussions
+    url: https://github.com/forge28labs/marklet/discussions
+    about: Ask questions and discuss Marklet with other users.

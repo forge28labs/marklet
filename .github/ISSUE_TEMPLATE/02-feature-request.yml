@@ -1,0 +1,60 @@
+name: Feature Request
+description: Suggest a new feature or improvement for Marklet.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea for Marklet? We'd love to hear it!
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this feature solve?
+      description: Describe the problem or limitation you're experiencing.
+      placeholder: I'm trying to...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Describe your proposed solution
+      description: How would you like this feature to work?
+      placeholder: I'd like Marklet to...
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Have you considered any alternative solutions?
+    validations:
+      required: false
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Which area does this relate to?
+      options:
+        - Markdown editing
+        - Document preview
+        - Reading experience
+        - Themes and appearance
+        - File management
+        - Import and export
+        - Performance
+        - Accessibility
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional information
+      description: Screenshots, mockups or examples are welcome.
+    validations:
+      required: false
