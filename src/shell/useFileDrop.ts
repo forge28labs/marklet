@@ -5,14 +5,24 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { isMarkdownPath } from "../features/documents/model";
 import { isTauri } from "../lib/tauri";
 
+interface FileDropHandlers {
+  /** Opens every Markdown file in the drop. */
+  onDrop: (paths: string[]) => void;
+  /** Tracks whether files are currently dragged over the window. */
+  onOverChange: (over: boolean) => void;
+  /** Reports dropped paths that could not be opened. */
+  onRejected?: (paths: string[]) => void;
+}
+
 /**
- * Opens Markdown files dropped onto the window.
+ * Handles files dropped onto the window.
  *
  * The webview reports drag-and-drop events with the file paths already
  * resolved, so no additional filesystem permissions are required. Multiple
- * files in a single drop are all opened.
+ * Markdown files in a single drop are all opened; anything else is reported
+ * through `onRejected` so the interface can give feedback.
  */
-export function useFileDrop(onDrop: (paths: string[]) => void): void {
+export function useFileDrop({ onDrop, onOverChange, onRejected }: FileDropHandlers): void {
   useEffect(() => {
     if (!isTauri()) {
       return;
@@ -25,11 +35,22 @@ export function useFileDrop(onDrop: (paths: string[]) => void): void {
           return;
         }
 
-        if (event.payload.type === "drop") {
-          const paths = event.payload.paths.filter(isMarkdownPath);
+        if (event.payload.type === "enter" || event.payload.type === "over") {
+          onOverChange(true);
+        } else if (event.payload.type === "leave") {
+          onOverChange(false);
+        } else if (event.payload.type === "drop") {
+          onOverChange(false);
 
-          if (paths.length > 0) {
-            onDrop(paths);
+          const accepted = event.payload.paths.filter(isMarkdownPath);
+          const rejected = event.payload.paths.filter((path) => !isMarkdownPath(path));
+
+          if (accepted.length > 0) {
+            onDrop(accepted);
+          }
+
+          if (rejected.length > 0) {
+            onRejected?.(rejected);
           }
         }
       }),
@@ -43,7 +64,7 @@ export function useFileDrop(onDrop: (paths: string[]) => void): void {
         }
       });
     };
-    // The drop handler is read through a ref-free closure; the effect is
+    // The handlers are read through a ref-free closure; the effect is
     // registered once for the lifetime of the window.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

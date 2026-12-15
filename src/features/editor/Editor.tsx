@@ -1,5 +1,6 @@
 import { markdown, markdownKeymap } from "@codemirror/lang-markdown";
 import { markdownLanguage } from "@codemirror/lang-markdown";
+import { openSearchPanel, search } from "@codemirror/search";
 import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { basicSetup } from "codemirror";
 import { EditorView, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
@@ -9,6 +10,7 @@ import type { CursorPosition } from "../documents/model";
 import styles from "./Editor.module.css";
 import { editorSyntaxHighlighting, editorTheme } from "./editorTheme";
 import { EditorToolbar } from "./EditorToolbar";
+import { createFindReplacePanel } from "./findReplace";
 import {
   INITIAL_TOOLBAR_STATE,
   formattingKeymap,
@@ -40,6 +42,14 @@ const wrapCompartment = new Compartment();
 const gutterCompartment = new Compartment();
 const activeLineCompartment = new Compartment();
 const tabSizeCompartment = new Compartment();
+
+/** Ctrl+F and Ctrl+H both open the find & replace panel. */
+const searchKeymap = Prec.high(
+  keymap.of([
+    { key: "Mod-f", run: openSearchPanel },
+    { key: "Mod-h", run: openSearchPanel },
+  ]),
+);
 
 /**
  * Builds the CSS font-family list for the editor.
@@ -107,6 +117,8 @@ export function Editor({
         extensions: [
           basicSetup,
           markdown({ base: markdownLanguage }),
+          search({ top: true, createPanel: createFindReplacePanel }),
+          searchKeymap,
           Prec.high(keymap.of(formattingKeymap)),
           keymap.of(markdownKeymap),
           editorTheme,

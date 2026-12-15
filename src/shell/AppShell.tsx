@@ -171,7 +171,30 @@ export function AppShell() {
     [setShowOutline, showOutline],
   );
 
-  useFileDrop((paths) => void openPaths(paths));
+  const [dragOver, setDragOver] = useState(false);
+  const [dropFeedback, setDropFeedback] = useState<string | null>(null);
+
+  useFileDrop({
+    onDrop: (paths) => void openPaths(paths),
+    onOverChange: setDragOver,
+    onRejected: (paths) =>
+      setDropFeedback(
+        paths.length === 1
+          ? `“${paths[0]?.split(/[\\/]/).pop()}” can't be opened — only Markdown files are supported`
+          : `${paths.length} dropped files can't be opened — only Markdown files are supported`,
+      ),
+  });
+
+  // Transient feedback for dropped files Marklet cannot open.
+  useEffect(() => {
+    if (dropFeedback === null) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => setDropFeedback(null), 4000);
+
+    return () => window.clearTimeout(timer);
+  }, [dropFeedback]);
 
   useGlobalShortcuts({
     newDocument: useCallback(() => useDocumentsStore.getState().newDocument(), []),
@@ -274,6 +297,17 @@ export function AppShell() {
         />
       ) : null}
       <ResizeHandles />
+
+      {dragOver ? (
+        <div className={styles.dropOverlay}>
+          <div className={styles.dropOverlayBox}>Drop Markdown files to open</div>
+        </div>
+      ) : null}
+      {dropFeedback !== null ? (
+        <div className={styles.dropFeedback} role="status">
+          {dropFeedback}
+        </div>
+      ) : null}
 
       <ConfirmCloseDialog />
       <PdfExportDialog
