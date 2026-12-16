@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-import type { Session } from "./session";
+import { normalizeSession, type Session } from "./session";
 
 export interface LoadedFile {
   path: string;
@@ -36,7 +36,7 @@ export function readMarkdownFile(path: string): Promise<LoadedFile> {
 export function loadSession(): Promise<Session> {
   return tauriOnly(
     () => ({ version: 1, tabs: [], activeTab: -1, recents: [] }),
-    () => invoke<Session>("load_session"),
+    () => invoke<unknown>("load_session").then(normalizeSession),
   );
 }
 
@@ -69,5 +69,43 @@ export function saveMarkdownFile(path: string, contents: string): Promise<void> 
   return tauriOnly(
     () => undefined,
     () => invoke<void>("save_markdown_file", { path, contents }),
+  );
+}
+
+export interface ImageImport {
+  /** Path relative to the document, with forward slashes for Markdown. */
+  relativePath: string;
+  /** The name the image was stored under. */
+  fileName: string;
+}
+
+export function pickImageFile(): Promise<string | null> {
+  return tauriOnly(
+    () => null,
+    () => invoke<string | null>("pick_image_file"),
+  );
+}
+
+export function importImageFile(
+  sourcePath: string,
+  documentPath: string,
+  directoryName: string,
+): Promise<ImageImport> {
+  return tauriOnly(
+    () => ({ relativePath: "assets/placeholder.png", fileName: "placeholder.png" }),
+    () => invoke<ImageImport>("import_image_file", { sourcePath, documentPath, directoryName }),
+  );
+}
+
+export function writeImageFile(
+  documentPath: string,
+  fileName: string,
+  directoryName: string,
+  contents: Uint8Array,
+): Promise<ImageImport> {
+  return tauriOnly(
+    () => ({ relativePath: "assets/placeholder.png", fileName: "placeholder.png" }),
+    () =>
+      invoke<ImageImport>("write_image_file", { documentPath, fileName, directoryName, contents }),
   );
 }
