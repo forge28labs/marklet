@@ -103,6 +103,15 @@
   cursor: pointer;
 }
 
+.saveState {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.saveStateSaving {
+  color: var(--accent);
+}
+
 .wordCount:hover {
   color: var(--text);
   text-decoration: underline;

@@ -482,16 +482,40 @@ describe("writing goals", () => {
       content: "words",
     });
 
-    await useDocumentsStore
-      .getState()
-      .restoreSession(
-        [{ path: "C:/notes/goal.md", mode: "split", goal: { metric: "words", target: 500 } }],
-        [],
-      );
+    await useDocumentsStore.getState().restoreSession(
+      [
+        {
+          path: "C:/notes/goal.md",
+          mode: "split",
+          goal: { metric: "words", target: 500 },
+          draft: null,
+        },
+      ],
+      [],
+    );
 
     expect(useDocumentsStore.getState().documents[0].goal).toEqual({
       metric: "words",
       target: 500,
     });
+  });
+
+  it("restores unsaved draft content as a dirty document", async () => {
+    vi.mocked(readMarkdownFile).mockResolvedValue({
+      path: "C:/notes/draft.md",
+      name: "draft.md",
+      content: "saved text",
+    });
+
+    await useDocumentsStore
+      .getState()
+      .restoreSession(
+        [{ path: "C:/notes/draft.md", mode: "split", goal: null, draft: "unsaved text" }],
+        [],
+      );
+
+    const document = useDocumentsStore.getState().documents[0];
+    expect(document.content).toBe("unsaved text");
+    expect(document.dirty).toBe(true);
   });
 });

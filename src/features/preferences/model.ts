@@ -79,6 +79,15 @@ export interface LayoutPreferences {
 export interface DocumentPreferences {
   autoReload: boolean;
   startupMode: StartupMode;
+  /** Save changed documents automatically after a period of inactivity. */
+  autoSave: boolean;
+  /** Inactivity period before an automatic save, in milliseconds. */
+  autoSaveDelay: number;
+}
+
+export interface ImagePreferences {
+  /** Folder imported images are copied to, relative to the document. */
+  directory: string;
 }
 
 export interface UpdatePreferences {
@@ -92,6 +101,7 @@ export interface Preferences {
   typography: TypographyPreferences;
   layout: LayoutPreferences;
   documents: DocumentPreferences;
+  images: ImagePreferences;
   updates: UpdatePreferences;
 }
 
@@ -146,6 +156,11 @@ export function createDefaultPreferences(): Preferences {
     documents: {
       autoReload: true,
       startupMode: "restore",
+      autoSave: true,
+      autoSaveDelay: 1500,
+    },
+    images: {
+      directory: "assets",
     },
     updates: {
       checkOnLaunch: true,
@@ -172,6 +187,23 @@ export function clampNumber(value: number, min: number, max: number, fallback: n
   }
 
   return Math.min(max, Math.max(min, value));
+}
+
+/** Reduces an image folder setting to a safe relative directory name. */
+export function sanitizeImageDirectory(value: unknown, fallback: string): string {
+  if (typeof value !== "string") {
+    return fallback;
+  }
+
+  const cleaned = value
+    .trim()
+    .replace(/^[\\/]+|[\\/]+$/g, "")
+    .split(/[\\/]/)
+    .filter((segment) => segment.length > 0 && segment !== "." && segment !== "..")
+    .map((segment) => segment.replace(/["<>|:*?\\]/g, "-"))
+    .join("/");
+
+  return cleaned.length > 0 && !/^[-/]+$/.test(cleaned) ? cleaned : fallback;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -256,6 +288,7 @@ export function normalizePreferences(value: unknown): Preferences {
   const typography = isRecord(root.typography) ? root.typography : {};
   const layout = isRecord(root.layout) ? root.layout : {};
   const documents = isRecord(root.documents) ? root.documents : {};
+  const images = isRecord(root.images) ? root.images : {};
   const updates = isRecord(root.updates) ? root.updates : {};
 
   return {
@@ -394,6 +427,15 @@ export function normalizePreferences(value: unknown): Preferences {
       startupMode: isStartupMode(documents.startupMode)
         ? documents.startupMode
         : defaults.documents.startupMode,
+      autoSave:
+        typeof documents.autoSave === "boolean" ? documents.autoSave : defaults.documents.autoSave,
+      autoSaveDelay:
+        typeof documents.autoSaveDelay === "number"
+          ? clampNumber(documents.autoSaveDelay, 500, 10_000, defaults.documents.autoSaveDelay)
+          : defaults.documents.autoSaveDelay,
+    },
+    images: {
+      directory: sanitizeImageDirectory(images.directory, defaults.images.directory),
     },
     updates: {
       checkOnLaunch:

@@ -1,12 +1,24 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rfd::FileDialog;
 use serde::{Deserialize, Serialize};
-use tauri::WebviewWindow;
+use tauri::http::{Request, Response, StatusCode};
 
 /// Image extensions Marklet can reference in Markdown.
 const IMAGE_EXTENSIONS: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
+
+/// MIME types served for each supported image extension.
+const IMAGE_MIME_TYPES: [(&str, &str); 6] = [
+    ("png", "image/png"),
+    ("jpg", "image/jpeg"),
+    ("jpeg", "image/jpeg"),
+    ("gif", "image/gif"),
+    ("webp", "image/webp"),
+    ("svg", "image/svg+xml"),
+];
+
+/// URI scheme the preview uses to load images that live next to a document.
+pub const IMAGE_PROTOCOL_SCHEME: &str = "marklet-image";
 
 /// The result of importing an image next to a document.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -26,6 +38,16 @@ pub fn is_image_path(path: &Path) -> bool {
             IMAGE_EXTENSIONS.contains(&extension.as_str())
         })
         .unwrap_or(false)
+}
+
+/// Returns the MIME type for a supported image extension, or `None`.
+fn image_mime_type(path: &Path) -> Option<&'static str> {
+    let extension = path.extension()?.to_string_lossy().to_lowercase();
+
+    IMAGE_MIME_TYPES
+        .iter()
+        .find(|(candidate, _)| *candidate == extension)
+        .map(|(_, mime)| *mime)
 }
 
 /// Reduces a file name to a safe stem: alphanumerics, dashes and underscores.
@@ -123,22 +145,6 @@ fn sanitize_directory_name(raw: &str) -> String {
     }
 }
 
-#[tauri::command]
-pub async fn pick_image_file(window: WebviewWindow) -> Result<Option<String>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let dialog = FileDialog::new()
-            .set_title("Insert Image")
-            .add_filter("Image", &IMAGE_EXTENSIONS.map(|extension| extension.to_string()))
-            .set_parent(&window);
-
-        Ok(dialog
-            .pick_file()
-            .map(|path| path.to_string_lossy().into_owned()))
-    })
-    .await
-    .map_err(|error| format!("Could not open the file picker: {error}"))?
-}
-
 /// Copies an image from disk into the document's image directory and returns
 /// the reference to use in Markdown.
 #[tauri::command]
@@ -200,9 +206,25 @@ pub fn write_image_file(
     directory_name: String,
     contents: Vec<u8>,
 ) -> Result<ImageImport, String> {
+    // Only the final path component is kept: a crafted name must never let a
+    // write escape the document's image directory.
+    let file_name = Path::new(&file_name)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| "The image file name is not valid".to_string())?;
+
     if !is_image_path(Path::new(&file_name)) {
         return Err("Marklet supports PNG, JPG, JPEG, GIF, WebP and SVG images".into());
     }
+
+    // Stored names stay markdown-safe (no spaces or punctuation) and use the
+    // canonical lowercase extension.
+    let extension = Path::new(&file_name)
+        .extension()
+        .map(|extension| extension.to_string_lossy().to_lowercase())
+        .unwrap_or_else(|| "png".into());
+    let file_name = format!("{}.{extension}", sanitize_stem(&file_name));
 
     let document_dir = Path::new(&document_path)
         .parent()
@@ -227,6 +249,75 @@ pub fn write_image_file(
         relative_path: format!("{directory_name}/{}", to_relative_markdown_path(Path::new(&stored_name))),
         file_name: stored_name,
     })
+}
+
+/// Decodes `%XX` sequences; anything malformed is passed through unchanged.
+fn percent_decode(input: &str) -> String {
+    fn hex_value(byte: u8) -> Option<u8> {
+        match byte {
+            b'0'..=b'9' => Some(byte - b'0'),
+            b'a'..=b'f' => Some(byte - b'a' + 10),
+            b'A'..=b'F' => Some(byte - b'A' + 10),
+            _ => None,
+        }
+    }
+
+    let bytes = input.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+
+    while index < bytes.len() {
+        if bytes[index] == b'%' && index + 2 < bytes.len() {
+            if let (Some(high), Some(low)) =
+                (hex_value(bytes[index + 1]), hex_value(bytes[index + 2]))
+            {
+                decoded.push(high << 4 | low);
+                index += 3;
+                continue;
+            }
+        }
+
+        decoded.push(bytes[index]);
+        index += 1;
+    }
+
+    String::from_utf8_lossy(&decoded).into_owned()
+}
+
+fn empty_response(status: StatusCode) -> Response<Vec<u8>> {
+    Response::builder()
+        .status(status)
+        .body(Vec::new())
+        .expect("a status-only response always builds")
+}
+
+/// Serves an image file to the preview over the `marklet-image` scheme.
+///
+/// The frontend rewrites relative image sources to
+/// `{scheme}://localhost/<percent-encoded absolute path>`. Only files with a
+/// supported image extension are ever returned, so the scheme cannot be used
+/// to read arbitrary files from disk.
+pub fn image_protocol_response(request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    let encoded = request.uri().path().trim_start_matches('/');
+    let path = PathBuf::from(percent_decode(encoded));
+
+    let Some(mime) = image_mime_type(&path) else {
+        return empty_response(StatusCode::NOT_FOUND);
+    };
+
+    if !path.is_file() {
+        return empty_response(StatusCode::NOT_FOUND);
+    }
+
+    match fs::read(&path) {
+        Ok(bytes) => Response::builder()
+            .status(StatusCode::OK)
+            .header("Content-Type", mime)
+            .header("Cache-Control", "no-cache")
+            .body(bytes)
+            .unwrap_or_else(|_| empty_response(StatusCode::INTERNAL_SERVER_ERROR)),
+        Err(_) => empty_response(StatusCode::NOT_FOUND),
+    }
 }
 
 #[cfg(test)]
@@ -263,5 +354,69 @@ mod tests {
             to_relative_markdown_path(Path::new("C:\\notes\\assets\\pic.png")),
             "C:/notes/assets/pic.png"
         );
+    }
+
+    #[test]
+    fn write_image_file_keeps_only_the_final_name_component() {
+        let directory = std::env::temp_dir().join(format!("marklet-images-{}", std::process::id()));
+        let document = directory.join("doc.md");
+        fs::create_dir_all(&directory).expect("create temp dir");
+
+        let imported = write_image_file(
+            document.to_string_lossy().into_owned(),
+            "../../escape.png".into(),
+            "assets".into(),
+            vec![1, 2, 3],
+        )
+        .expect("image writes inside the assets folder");
+
+        assert_eq!(imported.file_name, "escape.png");
+        assert!(directory.join("assets").join("escape.png").is_file());
+        assert!(!directory.join("escape.png").exists());
+
+        let _ = fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn image_protocol_serves_only_image_files() {
+        let directory = std::env::temp_dir().join(format!("marklet-protocol-{}", std::process::id()));
+        fs::create_dir_all(&directory).expect("create temp dir");
+        let image = directory.join("pixel.png");
+        fs::write(&image, [137, 80, 78, 71]).expect("write temp image");
+        let note = directory.join("note.txt");
+        fs::write(&note, b"not an image").expect("write temp note");
+
+        let image_url = format!(
+            "{IMAGE_PROTOCOL_SCHEME}://localhost/{}",
+            image.to_string_lossy().replace('\\', "/")
+        );
+        let request = Request::builder()
+            .uri(image_url)
+            .body(Vec::new())
+            .expect("request builds");
+        let response = image_protocol_response(&request);
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()["Content-Type"], "image/png");
+        assert_eq!(response.body(), &[137, 80, 78, 71]);
+
+        let note_url = format!(
+            "{IMAGE_PROTOCOL_SCHEME}://localhost/{}",
+            note.to_string_lossy().replace('\\', "/")
+        );
+        let request = Request::builder()
+            .uri(note_url)
+            .body(Vec::new())
+            .expect("request builds");
+        assert_eq!(image_protocol_response(&request).status(), StatusCode::NOT_FOUND);
+
+        let _ = fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn percent_decode_handles_encoded_and_malformed_sequences() {
+        assert_eq!(percent_decode("C%3A/notes/a%20b.png"), "C:/notes/a b.png");
+        assert_eq!(percent_decode("100%"), "100%");
+        assert_eq!(percent_decode("a%2"), "a%2");
+        assert_eq!(percent_decode("plain/path.png"), "plain/path.png");
     }
 }

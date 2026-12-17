@@ -5,6 +5,8 @@ export interface SessionTab {
   path: string;
   mode: string;
   goal: WritingGoal | null;
+  /** Unsaved content, kept so changes survive an unexpected shutdown. */
+  draft: string | null;
 }
 
 /**
@@ -31,6 +33,7 @@ export function normalizeSession(value: unknown): Session {
           path: tab.path,
           mode: isViewMode(tab.mode) ? tab.mode : "split",
           goal: normalizeWritingGoal(tab.goal),
+          draft: typeof tab.draft === "string" && tab.draft.length > 0 ? tab.draft : null,
         },
       ];
     }

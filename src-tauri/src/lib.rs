@@ -1,5 +1,6 @@
 mod documents;
 mod fonts;
+mod images;
 mod pdf;
 mod launch;
 mod preferences;
@@ -15,6 +16,7 @@ use documents::{
     save_session,
 };
 use fonts::list_system_fonts;
+use images::{import_image_file, write_image_file};
 use pdf::{export_pdf, pick_pdf_save_path};
 use launch::{get_launch_files, markdown_files_from_args, open_files_in_window, LaunchState};
 use preferences::{
@@ -68,6 +70,9 @@ pub fn run() {
             });
             Ok(())
         })
+        .register_uri_scheme_protocol(images::IMAGE_PROTOCOL_SCHEME, |_, request| {
+            images::image_protocol_response(&request)
+        })
         .invoke_handler(tauri::generate_handler![
             load_preferences,
             save_preferences,
@@ -81,6 +86,8 @@ pub fn run() {
             read_markdown_file,
             pick_save_markdown_path,
             save_markdown_file,
+            import_image_file,
+            write_image_file,
             load_session,
             save_session,
             watch_documents,

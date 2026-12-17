@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useDocumentsStore } from "../features/documents/store";
 import { documentNameFromPath } from "../features/documents/model";
+import { useAutoSave } from "../features/documents/useAutoSave";
 import { useExternalChanges } from "../features/documents/useExternalChanges";
 import { useLaunchFiles } from "../features/documents/useLaunchFiles";
 import { useSessionPersistence } from "../features/documents/useSessionPersistence";
@@ -41,6 +42,7 @@ export function AppShell() {
   // Restores the previous session, persists tabs and recents, and keeps open
   // documents in sync with the files on disk.
   useSessionPersistence();
+  useAutoSave();
   useExternalChanges();
   useLaunchFiles();
   useStartupUpdateCheck();
@@ -173,15 +175,26 @@ export function AppShell() {
 
   const [dragOver, setDragOver] = useState(false);
   const [dropFeedback, setDropFeedback] = useState<string | null>(null);
+  const setPendingImageDrop = useDocumentsStore((state) => state.setPendingImageDrop);
 
   useFileDrop({
     onDrop: (paths) => void openPaths(paths),
     onOverChange: setDragOver,
+    onImages: (paths) => {
+      // Drops only make sense with a document open; without one the paths
+      // would sit in the store until an unrelated document appears.
+      if (useDocumentsStore.getState().documents.length === 0) {
+        setDropFeedback("Open a document before adding images.");
+        return;
+      }
+
+      setPendingImageDrop(paths);
+    },
     onRejected: (paths) =>
       setDropFeedback(
         paths.length === 1
-          ? `“${paths[0]?.split(/[\\/]/).pop()}” can't be opened — only Markdown files are supported`
-          : `${paths.length} dropped files can't be opened — only Markdown files are supported`,
+          ? `“${paths[0]?.split(/[\\/]/).pop()}” can't be opened — only Markdown and image files are supported`
+          : `${paths.length} dropped files can't be opened — only Markdown and image files are supported`,
       ),
   });
 
@@ -312,6 +325,7 @@ export function AppShell() {
       <ConfirmCloseDialog />
       <PdfExportDialog
         documentName={activeDocument?.name ?? "Untitled"}
+        documentPath={activeDocument?.path ?? null}
         markdown={activeDocument?.content ?? ""}
         onClose={() => setPdfExportOpen(false)}
         open={pdfExportOpen}

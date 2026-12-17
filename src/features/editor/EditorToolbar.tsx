@@ -1,5 +1,6 @@
 import {
   BoldIcon,
+  Image01Icon,
   ItalicIcon,
   LayoutPanelLeftIcon,
   Link01Icon,
@@ -28,6 +29,8 @@ interface EditorToolbarProps {
   /** Whether the document outline sidebar is shown. */
   outlineVisible?: boolean;
   onToggleOutline?: () => void;
+  /** Opens the image insertion flow; the button is only shown when set. */
+  onInsertImage?: () => void;
 }
 
 interface ToolButton {
@@ -89,6 +92,14 @@ const TOOLS: (state: ToolbarState) => ToolButton[] = (state) => [
     action: insertLink,
   },
   {
+    id: "image",
+    label: "Insert image",
+    icon: Image01Icon,
+    active: false,
+    shortcut: "",
+    action: () => undefined,
+  },
+  {
     id: "clear",
     label: "Clear formatting",
     icon: TextClearIcon,
@@ -108,8 +119,12 @@ export function EditorToolbar({
   state,
   outlineVisible,
   onToggleOutline,
+  onInsertImage,
 }: EditorToolbarProps) {
-  const tools = TOOLS(state);
+  const tools = TOOLS(state)
+    // The image button only appears when an insertion flow is available.
+    .filter((tool) => tool.id !== "image" || onInsertImage !== undefined)
+    .map((tool) => (tool.id === "image" ? { ...tool, action: () => onInsertImage?.() } : tool));
   const buttonsRef = useRef<HTMLDivElement>(null);
 
   // Keep the buttons from stealing the editor selection on click.
@@ -130,7 +145,7 @@ export function EditorToolbar({
         <span key={tool.id} className={styles.slot}>
           {tool.id === "clear" ? <span aria-hidden="true" className={styles.separator} /> : null}
           <button
-            aria-keyshortcuts={ariaShortcut(tool.shortcut)}
+            aria-keyshortcuts={tool.shortcut === "" ? undefined : ariaShortcut(tool.shortcut)}
             aria-label={tool.label}
             aria-pressed={tool.active}
             className={`${styles.button} ${tool.active ? styles.active : ""}`}
@@ -140,7 +155,7 @@ export function EditorToolbar({
                 tool.action(view);
               }
             }}
-            title={`${tool.label} (${tool.shortcut})`}
+            title={tool.shortcut === "" ? tool.label : `${tool.label} (${tool.shortcut})`}
             type="button"
           >
             <HugeiconsIcon icon={tool.icon} size={15} strokeWidth={1.8} />

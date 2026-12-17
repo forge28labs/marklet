@@ -29,6 +29,11 @@ interface DocumentsState {
   /** Set when a close-all cycle was started by closing the window; the window closes once the cycle ends. */
   exitAfterClose: boolean;
   openError: string | null;
+  /** Latest save outcome per document, shown as a status bar indicator. */
+  saveState: Record<string, "saving" | "saved">;
+  /** Image paths dropped on the window, waiting for the active editor to insert them. */
+  pendingImageDrop: string[] | null;
+  setPendingImageDrop: (paths: string[] | null) => void;
 
   openPath: (path: string) => Promise<void>;
   openPaths: (paths: string[]) => Promise<void>;
@@ -54,7 +59,7 @@ interface DocumentsState {
   dismissError: () => void;
   /** Restores a previously persisted session; used once at application start. */
   restoreSession: (
-    tabs: { path: string; mode: ViewMode; goal: WritingGoal | null }[],
+    tabs: { path: string; mode: ViewMode; goal: WritingGoal | null; draft: string | null }[],
     recents: string[],
   ) => Promise<void>;
 }
@@ -86,6 +91,8 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
       const documents = state.documents.filter((document) => document.id !== id);
       const cursors = { ...state.cursors };
       delete cursors[id];
+      const saveState = { ...state.saveState };
+      delete saveState[id];
 
       let activeId = state.activeId;
 
@@ -94,7 +101,7 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
         activeId = next?.id ?? null;
       }
 
-      return { documents, cursors, activeId, pendingClose: null };
+      return { documents, cursors, saveState, activeId, pendingClose: null };
     });
   };
 
@@ -106,6 +113,7 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
       pendingClose: null,
       pendingCloseBusy: false,
       exitAfterClose: false,
+      saveState: {},
     });
 
   const firstDirtyDocument = () => get().documents.find((document) => document.dirty);
@@ -151,6 +159,8 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
     pendingCloseBusy: false,
     exitAfterClose: false,
     openError: null,
+    saveState: {},
+    pendingImageDrop: null,
 
     openPath: async (path) => {
       if (!isMarkdownPath(path)) {
@@ -257,13 +267,26 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
       })),
 
     setContent: (id, content) =>
-      set((state) => ({
-        documents: state.documents.map((document) =>
-          document.id === id && document.content !== content
-            ? { ...document, content, dirty: true }
-            : document,
-        ),
-      })),
+      set((state) => {
+        const target = state.documents.find((document) => document.id === id);
+
+        if (!target || target.content === content) {
+          return state;
+        }
+
+        // A fresh edit invalidates the previous saved indicator.
+        const saveState = { ...state.saveState };
+        delete saveState[id];
+
+        return {
+          documents: state.documents.map((document) =>
+            document.id === id ? { ...document, content, dirty: true } : document,
+          ),
+          saveState,
+        };
+      }),
+
+    setPendingImageDrop: (paths) => set({ pendingImageDrop: paths }),
 
     setCursor: (id, cursor) => set((state) => ({ cursors: { ...state.cursors, [id]: cursor } })),
 
@@ -378,11 +401,18 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
         return;
       }
 
+      set((state) => ({ saveState: { ...state.saveState, [id]: "saving" } }));
+
       try {
         await saveMarkdownFile(document.path, document.content);
-        set((state) => updateDocument(state, id, { dirty: false }));
+        set((state) => ({
+          ...updateDocument(state, id, { dirty: false }),
+          saveState: { ...state.saveState, [id]: "saved" },
+        }));
       } catch (error) {
-        set({ openError: error instanceof Error ? error.message : String(error) });
+        const saveState = { ...get().saveState };
+        delete saveState[id];
+        set({ openError: error instanceof Error ? error.message : String(error), saveState });
       }
     },
 
@@ -408,6 +438,7 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
             name: documentNameFromPath(path),
             dirty: false,
           }),
+          saveState: { ...state.saveState, [id]: "saved" },
           recents: pushRecent(state.recents, path),
         }));
       } catch (error) {
@@ -550,7 +581,16 @@ export const useDocumentsStore = create<DocumentsState>()((set, get) => {
           set((state) => ({
             documents: state.documents.map((document) =>
               document.id === opened.id
-                ? { ...document, mode: tab.mode, goal: tab.goal }
+                ? {
+                    ...document,
+                    mode: tab.mode,
+                    goal: tab.goal,
+                    // A draft means the last session ended with unsaved
+                    // changes; restore them and keep the document dirty.
+                    ...(tab.draft !== null && tab.draft !== document.content
+                      ? { content: tab.draft, dirty: true }
+                      : {}),
+                  }
                 : document,
             ),
           }));

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 
-import { isMarkdownPath } from "../features/documents/model";
+import { isImagePath, isMarkdownPath } from "../features/documents/model";
 import { isTauri } from "../lib/tauri";
 
 interface FileDropHandlers {
@@ -10,6 +10,8 @@ interface FileDropHandlers {
   onDrop: (paths: string[]) => void;
   /** Tracks whether files are currently dragged over the window. */
   onOverChange: (over: boolean) => void;
+  /** Hands image paths to the active editor for insertion. */
+  onImages?: (paths: string[]) => void;
   /** Reports dropped paths that could not be opened. */
   onRejected?: (paths: string[]) => void;
 }
@@ -18,11 +20,16 @@ interface FileDropHandlers {
  * Handles files dropped onto the window.
  *
  * The webview reports drag-and-drop events with the file paths already
- * resolved, so no additional filesystem permissions are required. Multiple
- * Markdown files in a single drop are all opened; anything else is reported
- * through `onRejected` so the interface can give feedback.
+ * resolved, so no additional filesystem permissions are required. Markdown
+ * files are opened as tabs; images are handed to the editor; anything else is
+ * reported through `onRejected` so the interface can give feedback.
  */
-export function useFileDrop({ onDrop, onOverChange, onRejected }: FileDropHandlers): void {
+export function useFileDrop({
+  onDrop,
+  onOverChange,
+  onImages,
+  onRejected,
+}: FileDropHandlers): void {
   useEffect(() => {
     if (!isTauri()) {
       return;
@@ -42,11 +49,18 @@ export function useFileDrop({ onDrop, onOverChange, onRejected }: FileDropHandle
         } else if (event.payload.type === "drop") {
           onOverChange(false);
 
-          const accepted = event.payload.paths.filter(isMarkdownPath);
-          const rejected = event.payload.paths.filter((path) => !isMarkdownPath(path));
+          const markdown = event.payload.paths.filter(isMarkdownPath);
+          const images = event.payload.paths.filter(isImagePath);
+          const rejected = event.payload.paths.filter(
+            (path) => !isMarkdownPath(path) && !isImagePath(path),
+          );
 
-          if (accepted.length > 0) {
-            onDrop(accepted);
+          if (markdown.length > 0) {
+            onDrop(markdown);
+          }
+
+          if (images.length > 0) {
+            onImages?.(images);
           }
 
           if (rejected.length > 0) {

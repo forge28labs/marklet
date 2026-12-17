@@ -32,6 +32,10 @@ interface EditorProps {
   onCursorChange?: (position: CursorPosition) => void;
   /** Hands the CodeMirror view to the parent for scroll-sync. */
   onViewReady?: (view: EditorView) => void;
+  /** Opens the image insertion flow; shows the toolbar button when set. */
+  onInsertImage?: () => void;
+  /** Receives pasted image files for import into the document. */
+  onPasteImages?: (files: File[]) => void;
   /** Whether the document outline sidebar is shown. */
   outlineVisible?: boolean;
   onToggleOutline?: () => void;
@@ -87,6 +91,8 @@ export function Editor({
   onViewReady,
   outlineVisible = false,
   onToggleOutline,
+  onInsertImage,
+  onPasteImages,
 }: EditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -95,12 +101,14 @@ export function Editor({
   const onChangeRef = useRef(onChange);
   const onCursorChangeRef = useRef(onCursorChange);
   const onViewReadyRef = useRef(onViewReady);
+  const pasteImagesRef = useRef(onPasteImages);
 
   // The editor is created once, so the callbacks are read from refs.
   useEffect(() => {
     onChangeRef.current = onChange;
     onCursorChangeRef.current = onCursorChange;
     onViewReadyRef.current = onViewReady;
+    pasteImagesRef.current = onPasteImages;
   });
 
   useEffect(() => {
@@ -156,7 +164,22 @@ export function Editor({
     onViewReadyRef.current?.(view);
     view.focus();
 
+    const dom = view.dom;
+    const handlePaste = (event: ClipboardEvent) => {
+      const files = Array.from(event.clipboardData?.files ?? []).filter((file) =>
+        file.type.startsWith("image/"),
+      );
+
+      if (files.length > 0 && pasteImagesRef.current) {
+        event.preventDefault();
+        pasteImagesRef.current(files);
+      }
+    };
+
+    dom.addEventListener("paste", handlePaste);
+
     return () => {
+      dom.removeEventListener("paste", handlePaste);
       viewRef.current = null;
       view.destroy();
     };
@@ -222,6 +245,7 @@ export function Editor({
   return (
     <div className={styles.host} style={style}>
       <EditorToolbar
+        onInsertImage={onInsertImage}
         outlineVisible={outlineVisible}
         onToggleOutline={onToggleOutline}
         state={toolbarState}

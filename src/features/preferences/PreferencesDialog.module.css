@@ -332,6 +332,22 @@
   outline-offset: 1px;
 }
 
+.fontInput {
+  max-width: 200px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.fontInput:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
 .colourInput {
   width: 120px;
   padding: 3px 6px;

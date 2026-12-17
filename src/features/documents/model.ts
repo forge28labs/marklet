@@ -27,6 +27,15 @@ export interface CursorPosition {
 
 export const VIEW_MODES: ViewMode[] = ["edit", "preview", "split"];
 
+/** Image extensions Marklet can import into a document's assets folder. */
+const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
+
+export function isImagePath(path: string): boolean {
+  const extension = path.split(".").pop()?.toLowerCase() ?? "";
+
+  return IMAGE_EXTENSIONS.includes(extension);
+}
+
 export function isViewMode(value: unknown): value is ViewMode {
   return typeof value === "string" && VIEW_MODES.includes(value as ViewMode);
 }

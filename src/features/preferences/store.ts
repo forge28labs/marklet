@@ -6,6 +6,7 @@ import {
   createDefaultPreferences,
   LIMITS,
   normalizePreferences,
+  sanitizeImageDirectory,
   stepZoom,
   type CodeBlockStyle,
   type Preferences,
@@ -52,6 +53,9 @@ interface PreferencesState {
   setSplitRatio: (ratio: number) => void;
   setAutoReload: (autoReload: boolean) => void;
   setStartupMode: (startupMode: StartupMode) => void;
+  setAutoSave: (autoSave: boolean) => void;
+  setAutoSaveDelay: (delay: number) => void;
+  setImagesDirectory: (directory: string) => void;
   setCheckOnLaunch: (checkOnLaunch: boolean) => void;
   resetPreferences: () => void;
   importPreferences: (raw: unknown) => void;
@@ -294,6 +298,36 @@ export const usePreferencesStore = create<PreferencesState>()((set, get) => ({
       preferences: {
         ...state.preferences,
         documents: { ...state.preferences.documents, startupMode },
+      },
+    })),
+
+  setAutoSave: (autoSave) =>
+    set((state) => ({
+      preferences: {
+        ...state.preferences,
+        documents: { ...state.preferences.documents, autoSave },
+      },
+    })),
+
+  setAutoSaveDelay: (autoSaveDelay) =>
+    set((state) => ({
+      preferences: {
+        ...state.preferences,
+        documents: {
+          ...state.preferences.documents,
+          autoSaveDelay: clampNumber(autoSaveDelay, 500, 10_000, 1500),
+        },
+      },
+    })),
+
+  setImagesDirectory: (directory) =>
+    set((state) => ({
+      preferences: {
+        ...state.preferences,
+        images: {
+          ...state.preferences.images,
+          directory: sanitizeImageDirectory(directory, "assets"),
+        },
       },
     })),
 

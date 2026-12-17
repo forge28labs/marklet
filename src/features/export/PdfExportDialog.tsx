@@ -7,6 +7,7 @@ import previewCss from "../preview/Preview.module.css?raw";
 import { Preview } from "../preview/Preview";
 import { usePreferencesStore } from "../preferences/store";
 import { exportPdf, pickPdfSavePath, type PdfExportOptions } from "./pdfBridge";
+import { imageSourceUrl } from "../preview/imageSource";
 import styles from "./PdfExportDialog.module.css";
 
 const PAPERS: { value: string; label: string }[] = [
@@ -25,6 +26,8 @@ interface PdfExportDialogProps {
   open: boolean;
   markdown: string;
   documentName: string;
+  /** Absolute path of the document on disk; relative image sources resolve against its folder. */
+  documentPath?: string | null;
   onClose: () => void;
 }
 
@@ -37,6 +40,7 @@ function buildExportHtml(
   markdown: string,
   previewTheme: string,
   themeVars: Record<string, string>,
+  documentPath: string | null,
 ): string {
   const vars = Object.entries(themeVars)
     .map(([name, value]) => `  ${name}: ${value};`)
@@ -60,7 +64,9 @@ function buildExportHtml(
     "<body>",
     `<div class="preview" data-preview-theme="${previewTheme}">`,
     '<article class="markdown-body body">',
-    renderMarkdown(markdown),
+    renderMarkdown(markdown, {
+      resolveImageSrc: (src) => imageSourceUrl(documentPath, src),
+    }),
     "</article>",
     "</div>",
     "</body>",
@@ -68,7 +74,13 @@ function buildExportHtml(
   ].join("\n");
 }
 
-export function PdfExportDialog({ open, markdown, documentName, onClose }: PdfExportDialogProps) {
+export function PdfExportDialog({
+  open,
+  markdown,
+  documentName,
+  documentPath = null,
+  onClose,
+}: PdfExportDialogProps) {
   const titleId = "pdf-export-title";
   const [paper, setPaper] = useState("a4");
   const [landscape, setLandscape] = useState(false);
@@ -104,7 +116,12 @@ export function PdfExportDialog({ open, markdown, documentName, onClose }: PdfEx
       }
 
       const options: PdfExportOptions = { paper, landscape, marginMm };
-      const exportHtml = buildExportHtml(markdown, typography.previewTheme, themeVars);
+      const exportHtml = buildExportHtml(
+        markdown,
+        typography.previewTheme,
+        themeVars,
+        documentPath,
+      );
       await exportPdf(exportHtml, options, target);
       setStatus(`PDF exported to ${target}`);
     } catch (error) {
@@ -217,6 +234,7 @@ export function PdfExportDialog({ open, markdown, documentName, onClose }: PdfEx
         <Preview
           codeBlockStyle={typography.previewCodeBlockStyle}
           contentWidth={72}
+          documentPath={documentPath}
           fontFamily={typography.previewFontFamily}
           fontSize={typography.previewFontSize}
           foregroundColor={typography.previewForegroundColor}

@@ -131,6 +131,35 @@ function Stepper({
   );
 }
 
+function ImageDirectoryInput({
+  directory,
+  onChange,
+}: {
+  directory: string;
+  onChange: (directory: string) => void;
+}) {
+  const [draft, setDraft] = useState(directory);
+  const [seen, setSeen] = useState(directory);
+
+  // Follow preference changes from import/reset while preserving typing.
+  if (seen !== directory) {
+    setSeen(directory);
+    setDraft(directory);
+  }
+
+  return (
+    <input
+      className={styles.fontInput}
+      id="images-directory"
+      onBlur={() => onChange(draft)}
+      onChange={(event) => setDraft(event.currentTarget.value)}
+      title="Folder imported images are copied into, relative to the document"
+      type="text"
+      value={draft}
+    />
+  );
+}
+
 function SwitchRow({
   label,
   checked,
@@ -409,6 +438,9 @@ export function PreferencesDialog({ open, onClose }: PreferencesDialogProps) {
   const showStatusBar = usePreferencesStore((state) => state.preferences.layout.showStatusBar);
   const autoReload = usePreferencesStore((state) => state.preferences.documents.autoReload);
   const startupMode = usePreferencesStore((state) => state.preferences.documents.startupMode);
+  const autoSave = usePreferencesStore((state) => state.preferences.documents.autoSave);
+  const autoSaveDelay = usePreferencesStore((state) => state.preferences.documents.autoSaveDelay);
+  const imagesDirectory = usePreferencesStore((state) => state.preferences.images.directory);
   const checkOnLaunch = usePreferencesStore((state) => state.preferences.updates.checkOnLaunch);
   const typography = usePreferencesStore((state) => state.preferences.typography);
 
@@ -418,6 +450,9 @@ export function PreferencesDialog({ open, onClose }: PreferencesDialogProps) {
   const setShowStatusBar = usePreferencesStore((state) => state.setShowStatusBar);
   const setAutoReload = usePreferencesStore((state) => state.setAutoReload);
   const setStartupMode = usePreferencesStore((state) => state.setStartupMode);
+  const setAutoSave = usePreferencesStore((state) => state.setAutoSave);
+  const setAutoSaveDelay = usePreferencesStore((state) => state.setAutoSaveDelay);
+  const setImagesDirectory = usePreferencesStore((state) => state.setImagesDirectory);
   const setCheckOnLaunch = usePreferencesStore((state) => state.setCheckOnLaunch);
   const setEditorFontFamily = usePreferencesStore((state) => state.setEditorFontFamily);
   const stepEditorFontSize = usePreferencesStore((state) => state.stepEditorFontSize);
@@ -624,6 +659,48 @@ export function PreferencesDialog({ open, onClose }: PreferencesDialogProps) {
                     onChange={setAutoReload}
                     title="Reload open documents automatically when they change on disk"
                   />
+
+                  <SwitchRow
+                    checked={autoSave}
+                    label="Automatically save"
+                    onChange={setAutoSave}
+                    title="Save changed documents after a period of inactivity"
+                  />
+
+                  {autoSave ? (
+                    <div className={styles.row}>
+                      <label className={styles.label} htmlFor="autosave-delay">
+                        Save after
+                      </label>
+                      <select
+                        className={styles.fontSelect}
+                        id="autosave-delay"
+                        onChange={(event) => setAutoSaveDelay(Number(event.currentTarget.value))}
+                        value={autoSaveDelay}
+                      >
+                        <option value="1000">1 second of inactivity</option>
+                        <option value="1500">1.5 seconds of inactivity</option>
+                        <option value="2000">2 seconds of inactivity</option>
+                        <option value="3000">3 seconds of inactivity</option>
+                        <option value="5000">5 seconds of inactivity</option>
+                      </select>
+                    </div>
+                  ) : null}
+
+                  <div className={styles.row}>
+                    <label className={styles.label} htmlFor="images-directory">
+                      Image folder
+                    </label>
+                    <ImageDirectoryInput
+                      directory={imagesDirectory}
+                      onChange={setImagesDirectory}
+                    />
+                  </div>
+
+                  <p className={styles.sectionNote}>
+                    Imported images are copied next to the document and referenced with a relative
+                    path. Unsaved changes are also kept across restarts.
+                  </p>
                 </Section>
               </div>
             ) : null}

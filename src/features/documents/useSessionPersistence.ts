@@ -58,6 +58,7 @@ export function useSessionPersistence(): void {
           path: tab.path,
           mode: isViewMode(tab.mode) ? tab.mode : ("split" as const),
           goal: tab.goal,
+          draft: tab.draft,
         }));
 
       const startupMode = usePreferencesStore.getState().preferences.documents.startupMode;
@@ -86,6 +87,9 @@ export function useSessionPersistence(): void {
           path: document.path as string,
           mode: document.mode,
           goal: document.goal,
+          // Unsaved content rides along so it can be recovered after an
+          // unexpected shutdown.
+          draft: document.dirty ? document.content : null,
         }));
 
       let activeTab = state.documents.findIndex(

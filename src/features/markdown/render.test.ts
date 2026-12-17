@@ -54,6 +54,20 @@ describe("renderMarkdown", () => {
     expect(html).not.toContain("javascript:");
   });
 
+  it("rewrites image sources through the resolver", () => {
+    const html = renderMarkdown("![alt](pic.png)", {
+      resolveImageSrc: (src) => `resolved:${src}`,
+    });
+
+    expect(html).toContain('src="resolved:pic.png"');
+  });
+
+  it("keeps data URIs on images", () => {
+    const html = renderMarkdown("![alt](data:image/png;base64,aGVsbG8=)");
+
+    expect(html).toContain('src="data:image/png;base64,aGVsbG8="');
+  });
+
   it("returns an empty string for an empty document", () => {
     expect(renderMarkdown("")).toBe("");
   });

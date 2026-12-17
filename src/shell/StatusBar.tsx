@@ -54,6 +54,9 @@ export function StatusBar({ version, showOutline, onToggleOutline, onShowUpdate 
     [content],
   );
   const setGoal = useDocumentsStore((state) => state.setGoal);
+  const saveState = useDocumentsStore((state) =>
+    state.activeId ? state.saveState[state.activeId] : undefined,
+  );
 
   return (
     <footer className={styles.statusbar}>
@@ -107,6 +110,18 @@ export function StatusBar({ version, showOutline, onToggleOutline, onShowUpdate 
               Ln {cursor.line}, Col {cursor.column}
             </span>
             <span className={styles.divider} />
+            {saveState !== undefined ? (
+              <>
+                <span
+                  className={`${styles.saveState} ${
+                    saveState === "saving" ? styles.saveStateSaving : ""
+                  }`}
+                >
+                  {saveState === "saving" ? "Saving…" : "Saved"}
+                </span>
+                <span className={styles.divider} />
+              </>
+            ) : null}
             <button
               aria-expanded={statisticsOpen}
               aria-haspopup="dialog"

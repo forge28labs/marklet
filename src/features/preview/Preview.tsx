@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties, type Ref, type UIEvent } from "react";
 
 import { renderMarkdown } from "../markdown/render";
+import { imageSourceUrl } from "./imageSource";
 import type { CodeBlockStyle } from "../preferences/model";
 import { CUSTOM_UI_THEME_PREFIX, isCustomThemeId } from "../preferences/model";
 import styles from "./Preview.module.css";
@@ -12,6 +13,8 @@ function isCustomPreviewThemeId(value: string): boolean {
 
 interface PreviewProps {
   markdown: string;
+  /** Absolute path of the document on disk; relative image sources resolve against its folder. */
+  documentPath?: string | null;
   fontSize: number;
   contentWidth: number;
   theme: string;
@@ -46,6 +49,7 @@ function previewFontStack(fontFamily: string): string {
 
 export function Preview({
   markdown,
+  documentPath = null,
   fontSize,
   contentWidth,
   theme,
@@ -60,7 +64,13 @@ export function Preview({
   scrollRef,
   compact = false,
 }: PreviewProps) {
-  const html = useMemo(() => renderMarkdown(markdown), [markdown]);
+  const html = useMemo(
+    () =>
+      renderMarkdown(markdown, {
+        resolveImageSrc: (src) => imageSourceUrl(documentPath, src),
+      }),
+    [markdown, documentPath],
+  );
 
   const themeAttribute = isCustomPreviewThemeId(theme) ? "custom" : theme;
 

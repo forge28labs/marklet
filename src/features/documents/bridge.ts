@@ -79,13 +79,6 @@ export interface ImageImport {
   fileName: string;
 }
 
-export function pickImageFile(): Promise<string | null> {
-  return tauriOnly(
-    () => null,
-    () => invoke<string | null>("pick_image_file"),
-  );
-}
-
 export function importImageFile(
   sourcePath: string,
   documentPath: string,

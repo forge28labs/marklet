@@ -23,9 +23,12 @@ pub struct LoadedFile {
 pub struct SessionTab {
     pub path: String,
     pub mode: String,
-    /// Per-document word-count goal; only meaningful to the frontend.
+    /// Per-document writing goal; only meaningful to the frontend.
     #[serde(default)]
-    pub goal: Option<u32>,
+    pub goal: Option<serde_json::Value>,
+    /// Unsaved document content, kept so changes survive an unexpected shutdown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draft: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -5,13 +5,25 @@ import {
   Moon02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EditorView } from "@codemirror/view";
 
 import { AppMark } from "../components/AppMark";
 import { documentNameFromPath, type MarkdownDocument } from "../features/documents/model";
+import { importImageFile, writeImageFile } from "../features/documents/bridge";
 import { useDocumentsStore } from "../features/documents/store";
 import { Editor } from "../features/editor/Editor";
+import {
+  InsertImageDialog,
+  type DroppedImageFile,
+  type ImageInsertInput,
+} from "../features/editor/InsertImageDialog";
+import {
+  altTextFromFileName,
+  hasImageExtension,
+  imageFileExtension,
+  insertImageReference,
+} from "../features/editor/images";
 import { buildOutline, findActivePath, type OutlineNode } from "../features/outline/outline";
 import { OutlinePanel } from "../features/outline/OutlinePanel";
 import { Preview } from "../features/preview/Preview";
@@ -87,6 +99,10 @@ function DocumentView({ document }: { document: MarkdownDocument }) {
   const setCursor = useDocumentsStore((state) => state.setCursor);
 
   const typography = usePreferencesStore((state) => state.preferences.typography);
+  const imagesDirectory = usePreferencesStore((state) => state.preferences.images.directory);
+  const activeId = useDocumentsStore((state) => state.activeId);
+  const pendingImageDrop = useDocumentsStore((state) => state.pendingImageDrop);
+  const setPendingImageDrop = useDocumentsStore((state) => state.setPendingImageDrop);
   const showOutline = usePreferencesStore((state) => state.preferences.layout.showOutline);
   const splitRatio = usePreferencesStore((state) => state.preferences.layout.splitRatio);
   const setSplitRatio = usePreferencesStore((state) => state.setSplitRatio);
@@ -134,6 +150,158 @@ function DocumentView({ document }: { document: MarkdownDocument }) {
     }
   }, []);
 
+  // --- Image insertion -----------------------------------------------------
+
+  const [insertImageOpen, setInsertImageOpen] = useState(false);
+  const [dialogDrop, setDialogDrop] = useState<DroppedImageFile | null>(null);
+
+  const reportImageError = useCallback((message: string) => {
+    useDocumentsStore.setState({ openError: message });
+  }, []);
+
+  const openInsertImageDialog = useCallback(() => {
+    setDialogDrop(null);
+    setInsertImageOpen(true);
+  }, []);
+
+  const insertAtCaret = useCallback((reference: string) => {
+    const view = editorViewRef.current;
+
+    if (view) {
+      insertImageReference(view, reference);
+    }
+  }, []);
+
+  const closeInsertImageDialog = useCallback(() => {
+    setDialogDrop(null);
+    setInsertImageOpen(false);
+  }, []);
+
+  const consumeDialogDrop = useCallback(() => setDialogDrop(null), []);
+
+  const handleInsertImage = useCallback(
+    async (input: ImageInsertInput) => {
+      if (input.kind === "url" || input.kind === "base64") {
+        const source = input.kind === "url" ? input.url : input.dataUri;
+        insertAtCaret(`![${input.alt}](${source})`);
+        closeInsertImageDialog();
+        return;
+      }
+
+      if (input.kind === "path") {
+        if (document.path === null) {
+          throw new Error("Save the document before adding images.");
+        }
+
+        const imported = await importImageFile(input.sourcePath, document.path, imagesDirectory);
+        insertAtCaret(`![${input.alt}](${imported.relativePath})`);
+        closeInsertImageDialog();
+        return;
+      }
+
+      if (document.path === null) {
+        throw new Error("Save the document before adding images.");
+      }
+
+      const bytes = new Uint8Array(await input.file.arrayBuffer());
+      const extension = imageFileExtension(input.file);
+      const name = hasImageExtension(input.file.name) ? input.file.name : `image.${extension}`;
+      const imported = await writeImageFile(document.path, name, imagesDirectory, bytes);
+
+      insertAtCaret(`![${input.alt}](${imported.relativePath})`);
+      closeInsertImageDialog();
+    },
+    [closeInsertImageDialog, document.path, imagesDirectory, insertAtCaret],
+  );
+
+  const handlePasteImages = useCallback(
+    (files: File[]) => {
+      if (document.path === null) {
+        reportImageError("Save the document before adding images.");
+        return;
+      }
+
+      const path = document.path;
+
+      void (async () => {
+        for (const file of files) {
+          try {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            const extension = imageFileExtension(file);
+            const name = hasImageExtension(file.name) ? file.name : `pasted-image.${extension}`;
+            const imported = await writeImageFile(path, name, imagesDirectory, bytes);
+
+            insertAtCaret(`![${altTextFromFileName(imported.fileName)}](${imported.relativePath})`);
+          } catch (error) {
+            reportImageError(error instanceof Error ? error.message : String(error));
+            break;
+          }
+        }
+      })();
+    },
+    [document.path, imagesDirectory, insertAtCaret, reportImageError],
+  );
+
+  // Images dropped on the window land in the active document — or in the
+  // insert dialog when it is open.
+  useEffect(() => {
+    if (pendingImageDrop === null || document.id !== activeId) {
+      return;
+    }
+
+    const paths = pendingImageDrop;
+    setPendingImageDrop(null);
+
+    if (insertImageOpen) {
+      const sourcePath = paths[0];
+
+      if (sourcePath !== undefined) {
+        // Deferred so the state update does not run synchronously inside the
+        // store-subscription effect.
+        queueMicrotask(() =>
+          setDialogDrop({
+            fileName: sourcePath.split(/[\\/]/).pop() ?? "image",
+            sourcePath,
+          }),
+        );
+      }
+
+      return;
+    }
+
+    if (document.path === null) {
+      reportImageError("Save the document before adding images.");
+      return;
+    }
+
+    const path = document.path;
+
+    void (async () => {
+      for (const sourcePath of paths) {
+        try {
+          const imported = await importImageFile(sourcePath, path, imagesDirectory);
+
+          insertAtCaret(`![${altTextFromFileName(imported.fileName)}](${imported.relativePath})`);
+        } catch (error) {
+          reportImageError(error instanceof Error ? error.message : String(error));
+          break;
+        }
+      }
+    })();
+  }, [
+    activeId,
+    document.id,
+    document.path,
+    imagesDirectory,
+    insertAtCaret,
+    insertImageOpen,
+    pendingImageDrop,
+    reportImageError,
+    setPendingImageDrop,
+  ]);
+
+  // --- End image insertion --------------------------------------------------
+
   // Scroll-sync only matters when both panes are visible.
   useScrollSync(editorViewRef, previewRef, document.mode === "split");
 
@@ -169,6 +337,17 @@ function DocumentView({ document }: { document: MarkdownDocument }) {
 
   return (
     <div className={styles.documentColumn}>
+      {insertImageOpen ? (
+        <InsertImageDialog
+          canStoreImages={document.path !== null}
+          directory={imagesDirectory}
+          droppedFile={dialogDrop}
+          onClose={closeInsertImageDialog}
+          onDropConsumed={consumeDialogDrop}
+          onSubmit={handleInsertImage}
+          open
+        />
+      ) : null}
       {document.conflict ? (
         <div className={styles.banner} role="alert">
           <span className={styles.bannerText}>
@@ -245,6 +424,8 @@ function DocumentView({ document }: { document: MarkdownDocument }) {
               onViewReady={(view) => {
                 editorViewRef.current = view;
               }}
+              onInsertImage={openInsertImageDialog}
+              onPasteImages={handlePasteImages}
               value={document.content}
             />
           }
@@ -261,6 +442,7 @@ function DocumentView({ document }: { document: MarkdownDocument }) {
               backgroundColor={typography.previewBackgroundColor}
               foregroundColor={typography.previewForegroundColor}
               codeBlockStyle={typography.previewCodeBlockStyle}
+              documentPath={document.path}
               markdown={previewMarkdown}
               scrollRef={previewRef}
               theme={typography.previewTheme}
